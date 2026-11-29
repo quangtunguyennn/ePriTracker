@@ -365,5 +365,13 @@
   "The platform is blocking requests (403/429). Price crawling for this platform is paused until {{time}} ({{when}}); prices are kept and nothing is marked as delisted.": "Sàn đang chặn request (403/429). Đã tạm dừng cào giá sàn này tới {{time}} ({{when}}); giá được giữ nguyên và không sản phẩm nào bị đánh dấu là đã gỡ.",
   "Blocked {{count}} time(s) in a row (403/429) – crawling pauses after 3.": "Bị chặn {{count}} lần liên tiếp (403/429) – tạm dừng cào khi tới 3 lần.",
   "Target Price": "Giá mục tiêu",
-  "Not set": "Chưa đặt"
+  "Not set": "Chưa đặt",
+  "Hybrid fetching (HttpClient → Playwright)": "Tải dữ liệu kết hợp (HttpClient → Playwright)",
+  "Product pages on every platform and Tiki event pages: HttpClient is tried first, Playwright only when it is blocked.": "Trang sản phẩm của mọi sàn và trang sự kiện Tiki: thử HttpClient trước, chỉ dùng Playwright khi bị chặn.",
+  "HttpClient success": "HttpClient thành công",
+  "Playwright success (fallback)": "Playwright thành công (dự phòng)",
+  "HttpClient share": "Tỷ lệ xử lý bằng HttpClient",
+  "{{http}} HttpClient, {{playwright}} Playwright, {{failed}} failed of {{total}} requests": "{{http}} HttpClient, {{playwright}} Playwright, {{failed}} thất bại trên {{total}} request",
+  "{{count}} requests in total": "Tổng cộng {{count}} request",
+  "No product pages fetched since server start": "Chưa tải trang sản phẩm nào từ khi server khởi động"
 }

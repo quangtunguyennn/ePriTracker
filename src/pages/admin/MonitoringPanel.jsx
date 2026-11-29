@@ -90,6 +90,8 @@ export default function MonitoringPanel() {
           tone={data.jobsError || failedJobs ? 'bad' : 'default'} />
       </div>
 
+      {data.fetchStrategies && <FetchStrategyPanel summary={data.fetchStrategies} />}
+
       <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
         {data.platforms.map(p => <PlatformCard key={p.platform} platform={p} />)}
       </div>
@@ -244,6 +246,55 @@ function PlatformCard({ platform: p }) {
         </table>
       )}
     </section>
+  );
+}
+
+// Hybrid Scraping: request xong bằng HttpClient (nhanh) / phải chuyển sang Playwright / thất bại – cùng số với /api/admin/metrics/scraper
+function FetchStrategyPanel({ summary: s }) {
+  const { t } = useTranslation();
+  const parts = [
+    { key: 'http', label: t('HttpClient success'), value: s.httpClientSuccess, bar: 'bg-emerald-500' },
+    { key: 'playwright', label: t('Playwright success (fallback)'), value: s.playwrightSuccess, bar: 'bg-amber-400' },
+    { key: 'failed', label: t('Failed'), value: s.failed, bar: 'bg-rose-500' },
+  ];
+
+  return (
+    <Panel
+      title={t('Hybrid fetching (HttpClient → Playwright)')}
+      subtitle={t('Product pages on every platform and Tiki event pages: HttpClient is tried first, Playwright only when it is blocked.')}
+    >
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {parts.map(p => (
+          <div key={p.key} className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+            <p className="flex items-center gap-2 text-xs text-slate-500">
+              <span className={`h-2.5 w-2.5 rounded-sm ${p.bar}`} aria-hidden="true" />
+              {p.label}
+            </p>
+            <p className="mt-1.5 text-2xl font-semibold text-slate-900">{formatNumber(p.value)}</p>
+          </div>
+        ))}
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+          <p className="text-xs text-emerald-800">{t('HttpClient share')}</p>
+          <p className="mt-1.5 text-2xl font-semibold text-emerald-800">{s.totalRequests > 0 ? `${s.httpClientRate}%` : '—'}</p>
+        </div>
+      </div>
+
+      {s.totalRequests > 0 ? (
+        <>
+          <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100" role="img"
+            aria-label={t('{{http}} HttpClient, {{playwright}} Playwright, {{failed}} failed of {{total}} requests', {
+              http: s.httpClientSuccess, playwright: s.playwrightSuccess, failed: s.failed, total: s.totalRequests,
+            })}>
+            {parts.map(p => p.value > 0 && (
+              <div key={p.key} className={p.bar} style={{ width: `${(p.value / s.totalRequests) * 100}%` }} />
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">{t('{{count}} requests in total', { count: formatNumber(s.totalRequests) })}</p>
+        </>
+      ) : (
+        <p className="mt-4 text-xs text-slate-500">{t('No product pages fetched since server start')}</p>
+      )}
+    </Panel>
   );
 }
 
