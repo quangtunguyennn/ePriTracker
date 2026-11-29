@@ -24,6 +24,7 @@ import PlatformBadge from "../components/PlatformBadge";
 import StockBadge from "../components/StockBadge";
 import DelistedBadge from "../components/DelistedBadge";
 import { getPlatformFromUrl } from "../utils/platform";
+import { askTargetPrice } from "../utils/targetPricePrompt";
 import toast, { Toaster } from "react-hot-toast"; // 🟢 Import react-hot-toast
 import {
   XAxis,
@@ -899,13 +900,17 @@ export default function Detail() {
       return;
     }
 
+    // Hỏi giá mục tiêu như khi thêm sản phẩm ở trang Products; bấm Cancel thì không theo dõi
+    const choice = await askTargetPrice();
+    if (!choice) return;
+
     setTrackingId(itemIdentifier);
     const toastId = toast.loading(t("Adding product..."), {
       position: "top-right",
     });
 
     try {
-      await addProduct(suggestion.productLink);
+      await addProduct(suggestion.productLink, choice.targetPrice);
 
       toast.success(t("Added successfully!"), {
         id: toastId,
@@ -1060,6 +1065,28 @@ export default function Detail() {
                         >
                           {formatPrice(product.initialPrice)}
                         </span>
+
+                        {/* Giá mục tiêu của chính người đang xem (bảng Item) */}
+                        <span className="text-[11px] text-gray-800 uppercase font-bold tracking-wider mt-4 mb-1.5 block">
+                          {t("Target Price")}
+                        </span>
+                        {product.targetPrice > 0 ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xl text-slate-700 font-bold font-questrial">
+                              {formatPrice(product.targetPrice)}
+                            </span>
+                            {product.latestPrice > 0 && product.latestPrice <= product.targetPrice && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                                {t("Target Reached")}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-base text-slate-400 font-questrial italic">
+                            {t("Not set")}
+                          </span>
+                        )}
                       </div>
 
                       {/* "> 0" thay vì "&&": giá 0 (sàn chưa có giá) không còn in ra số "0" lạc chỗ */}

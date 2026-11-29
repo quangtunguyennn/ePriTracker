@@ -13,6 +13,8 @@ export default function ProductItem({
   desc,
   initialPrice,
   latestPrice,
+  targetPrice = null,
+  targetReached = false,
   productLink,
   lastUpdatedAt,
   platform,
@@ -103,7 +105,22 @@ export default function ProductItem({
                   {initialPrice}
                 </span>
               </div>
-              
+
+              {/* Giá mục tiêu người dùng đã đặt (trống = chỉ theo dõi, không cảnh báo) */}
+              <div className="mb-2 text-right">
+                <span className="text-[12px] uppercase tracking-wider font-questrial font-semibold text-gray-700 block mb-0.5">
+                  {t("Target Price")}
+                </span>
+                {targetPrice ? (
+                  <span className={`font-bold font-questrial text-lg ${targetReached ? "text-emerald-700" : "text-slate-600"}`}
+                    title={targetReached ? t("Target Reached") : undefined}>
+                    {targetReached && <span aria-hidden="true">✓ </span>}
+                    {targetPrice}
+                  </span>
+                ) : (
+                  <span className="font-questrial text-sm italic text-slate-400">{t("Not set")}</span>
+                )}
+              </div>
             </div>
             <div className="border-t border-slate-200/60 pt-2 pb-2">
                 <span className="text-[15px] font-questrial font-bold uppercase tracking-wider text-amber-600 block mb-0.5">
