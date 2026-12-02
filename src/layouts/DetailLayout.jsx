@@ -7,7 +7,7 @@ export default function DetailLayout() {
   // Mỗi lần đổi trang, phần nội dung hiện dần (Navbar/Footer đứng yên) – xem .anim-page trong index.css
   const { pathname } = useLocation();
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
+    <div className="user-ui flex flex-col min-h-screen bg-gray-50">
   
       {/* Navbar luôn xuất hiện ở trên cùng của mọi trang dùng layout này */}
       <NavbarProductDetail />

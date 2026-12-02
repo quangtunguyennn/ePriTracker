@@ -7,6 +7,15 @@ export const getPublishedEvents = () =>
 export const getLiveEventProducts = (eventId) =>
   api.get(`/api/Event/getLiveEventProducts/${eventId}`).then((res) => res.data);
 
+export const getPublishedEventsPage = (params) =>
+  api.get("/api/Event/getPublishedEvents/paged", { params }).then((res) => res.data);
+
+export const getPublishedEvent = (eventId) =>
+  api.get(`/api/Event/${encodeURIComponent(eventId)}`).then((res) => res.data);
+
+export const getLiveEventProductsPage = (eventId, params) =>
+  api.get(`/api/Event/getLiveEventProducts/${encodeURIComponent(eventId)}/paged`, { params }).then((res) => res.data);
+
 // ---------- Admin ----------
 export const crawlPreviewEvents = () =>
   api.get("/api/Event/crawlPreview").then((res) => res.data);

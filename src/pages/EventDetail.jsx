@@ -1,12 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
-import { getLiveEventProducts, getPublishedEvents } from "../api/eventApi";
-import { getErrorMessage } from "../api/client";
+import { getLiveEventProductsPage, getPublishedEvent } from "../api/eventApi";
+import { eventPageError, productActionError } from "../api/userFacingErrors";
 import { isLoggedIn } from "../api/authStorage";
 import { withRedirect } from "../utils/redirect";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
 import PlatformBadge from "../components/PlatformBadge";
+import Pagination from "../components/Pagination";
+import usePagedResults from "../hooks/usePagedResults";
 import { getEventEndLabel } from "../utils/eventTime";
 import { parseTargetPrice, validateTargetPrice } from "../utils/targetPrice";
 import { addProduct } from "../api/productApi";
@@ -22,109 +23,68 @@ import {
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 
-// Khách xem sự kiện chỉ đọc dữ liệu có sẵn; BE trả 503 khi sản phẩm còn đang được tải từ sàn → tự thử lại
-const LOADING_RETRY_MS = 15000;
-const LOADING_MAX_RETRIES = 8; // ~2 phút
+const INITIAL_FILTERS = { search: "" };
 
-// Kiểu popup dùng chung (đặt giá mục tiêu, yêu cầu đăng nhập)
+// Kiểu popup đặt giá mục tiêu
 const POPUP_CLASSES = {
-  container: "!font-sans",
+  container: "!font-inter",
   popup: "!rounded-3xl !shadow-2xl !border !border-slate-100 !p-8 !bg-white !max-w-lg !w-full",
-  title: "!text-3xl !font-bold !font-urbanist !text-slate-900 !p-0 !m-0 !mt-2",
-  htmlContainer: "!text-base !font-questrial !text-slate-500 !mt-3 !mb-6 !p-0",
+  title: "!text-3xl !font-bold !font-inter !text-slate-900 !p-0 !m-0 !mt-2",
+  htmlContainer: "!text-base !font-inter !text-slate-500 !mt-3 !mb-6 !p-0",
   actions: "!flex !w-full !gap-4 !justify-center !mt-0 !p-0",
-  confirmButton: "!bg-[#ea580c] !font-questrial !cursor-pointer hover:!bg-[#c2410c] !text-white !font-bold !rounded-xl !px-8 !py-3 !transition-all !shadow-sm",
-  cancelButton: "!bg-white !font-questrial !font-bold !cursor-pointer hover:!bg-slate-50 !text-slate-700 !rounded-xl !px-8 !py-3 !border !border-slate-200 !transition-all !shadow-sm",
+  confirmButton: "!bg-[#2E7DFF] !font-inter !cursor-pointer hover:!bg-[#0D2D5B] !text-white !font-bold !rounded-xl !px-8 !py-3 !transition-all !shadow-sm",
+  cancelButton: "!bg-white !font-inter !font-bold !cursor-pointer hover:!bg-slate-50 !text-slate-700 !rounded-xl !px-8 !py-3 !border !border-slate-200 !transition-all !shadow-sm",
 };
 
 export default function EventDetail() {
   const { eventId } = useParams();
+  return <EventDetailContent key={eventId} eventId={eventId} />;
+}
+
+function EventDetailContent({ eventId }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const [retryCount, setRetryCount] = useState(0);
-  const [products, setProducts] = useState([]);
-  const [event, setEvent] = useState(null); // tên, sàn, giờ kết thúc – lấy từ danh sách sự kiện
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [loadError, setLoadError] = useState(null); // lý do không tải được sản phẩm (BE trả về)
+  const [event, setEvent] = useState(null);
+  const [eventError, setEventError] = useState(null);
+  const [infoRevision, setInfoRevision] = useState(0);
+  const fetchProducts = useCallback((params) => getLiveEventProductsPage(eventId, params), [eventId]);
+  const { data, loading, error: loadError, retrying, filters, page, updateFilters, setPage, refresh } =
+    usePagedResults(fetchProducts, INITIAL_FILTERS, { retryUnavailable: true });
+  const products = data?.items ?? [];
 
   // State quản lý hiệu ứng loading cho nút Track của từng sản phẩm
   const [trackingId, setTrackingId] = useState(null);
 
-  // Đổi sự kiện → đếm lại số lần thử
   useEffect(() => {
-    setRetryCount(0);
-  }, [eventId]);
-
-  useEffect(() => {
-    let retryTimer;
-    const fetchEventProducts = async () => {
-      try {
-        if (retryCount === 0) setLoading(true); // lần tự thử lại: giữ thông báo "đang tải", không nháy khung xương
-        setLoadError(null);
-        setProducts(await getLiveEventProducts(eventId));
-      } catch (error) {
-        console.error("Error loading event products:", error);
-        // BE báo lý do cụ thể: sự kiện chưa có sản phẩm, hoặc đang tải từ sàn (thử lại sau ít phút)
-        setLoadError(getErrorMessage(error, i18n.t("Failed to load products for this event.")));
-        if (error.response?.status === 503 && retryCount < LOADING_MAX_RETRIES) {
-          retryTimer = setTimeout(() => setRetryCount((n) => n + 1), LOADING_RETRY_MS);
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    // Thông tin sự kiện chỉ để hiển thị – lỗi thì vẫn xem được sản phẩm
+    let active = true;
     const fetchEventInfo = async () => {
       try {
-        const events = await getPublishedEvents();
-        setEvent(events.find((e) => e.eventId === eventId) ?? null);
+        setEventError(null);
+        const info = await getPublishedEvent(eventId);
+        if (active) setEvent(info);
       } catch (error) {
+        if (!active) return;
         console.error("Error loading event info:", error);
+        setEventError(error);
       }
     };
 
-    fetchEventProducts();
-    if (retryCount === 0) fetchEventInfo();
-    return () => clearTimeout(retryTimer);
-  }, [eventId, retryCount]);
+    fetchEventInfo();
+    return () => { active = false; };
+  }, [eventId, infoRevision]);
 
   const endLabel = getEventEndLabel(event);
 
   // Xử lý khi bấm nút Track Deal với Popup nhập Target Price
   const handleTrackProduct = async (productLink, productId) => {
-    if (!productLink) {
-      toast.error(t("Cannot track this product: Missing product link."));
+    if (!isLoggedIn()) {
+      navigate(withRedirect("/login", location.pathname + location.search));
       return;
     }
 
-    // Khách chưa đăng nhập: hỏi trước, không đẩy thẳng sang trang đăng nhập; đăng nhập xong quay lại sự kiện này
-    if (!isLoggedIn()) {
-      const choice = await Swal.fire({
-        title: t("Sign in to track this deal"),
-        text: t("Track prices and get alerted when this deal drops further. It only takes a moment."),
-        icon: "info",
-        iconColor: "#ea580c",
-        showCancelButton: true,
-        showDenyButton: true,
-        confirmButtonText: t("Sign in"),
-        denyButtonText: t("Create account"),
-        cancelButtonText: t("Not now"),
-        buttonsStyling: false,
-        reverseButtons: true,
-        focusConfirm: true,
-        customClass: {
-          ...POPUP_CLASSES,
-          actions: "!flex !flex-wrap !w-full !gap-3 !justify-center !mt-0 !p-0",
-          denyButton: POPUP_CLASSES.cancelButton,
-          cancelButton: "!bg-transparent !font-questrial !font-semibold !cursor-pointer !text-slate-500 hover:!text-slate-700 !px-4 !py-3",
-        },
-      });
-      const backHere = location.pathname + location.search;
-      if (choice.isConfirmed) navigate(withRedirect("/login", backHere));
-      else if (choice.isDenied) navigate(withRedirect("/register", backHere));
+    if (!productLink) {
+      toast.error(t("This product can't be tracked right now. Please try again later."));
       return;
     }
 
@@ -139,7 +99,7 @@ export default function EventDetail() {
       },
       inputPlaceholder: t("e.g. 22000000"),
       icon: "question",
-      iconColor: "#ea580c",
+      iconColor: "#2E7DFF",
       showCancelButton: true,
       confirmButtonText: t("Confirm"),
       cancelButtonText: t("Cancel"),
@@ -170,17 +130,11 @@ export default function EventDetail() {
       toast.success(t("Product tracked successfully!"), { id: toastId });
     } catch (error) {
       console.error("Error tracking product:", error);
-      const errorMsg =
-        error.response?.data?.message || t("Failed to track this product.");
-      toast.error(errorMsg, { id: toastId });
+      toast.error(t(productActionError(error, "track")), { id: toastId });
     } finally {
       setTrackingId(null);
     }
   };
-
-  const filteredProducts = products.filter((item) =>
-    item.productName?.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
 
   return (
     <div className="min-h-screen bg-slate-50/70 py-8 px-4 sm:px-6 lg:px-8 font-syne relative selection:bg-orange-100 selection:text-orange-900">
@@ -188,7 +142,7 @@ export default function EventDetail() {
         position="top-right"
         toastOptions={{
           className:
-            "font-syne text-sm font-medium rounded-xl shadow-lg border border-slate-100",
+            "font-inter text-sm font-medium rounded-xl shadow-lg border border-slate-100",
         }}
       />
 
@@ -199,17 +153,21 @@ export default function EventDetail() {
             to="/events"
             className="inline-flex items-center gap-2 text-slate-500 hover:text-orange-600 transition-colors font-questrial font-bold text-sm mb-6 bg-slate-50 hover:bg-orange-50 px-4 py-2 rounded-xl"
           >
-            <FontAwesomeIcon icon={faArrowLeft} /> Back to Events
+            <FontAwesomeIcon icon={faArrowLeft} /> {t("Back to Events")}
           </Link>
 
           <div className="flex flex-col md:flex-row justify-between items-end gap-6">
             <div className="max-w-2xl w-full">
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-widest rounded-full border border-emerald-200/60">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  {t("Live Event")}
-                </div>
-                <PlatformBadge platform={event?.platform} />
+                {event && (
+                  <>
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-widest rounded-full border border-emerald-200/60">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      {t("Live Event")}
+                    </div>
+                    <PlatformBadge platform={event.platform} />
+                  </>
+                )}
                 {endLabel && (
                   <span className="inline-flex items-center px-3 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 text-xs font-bold font-questrial">
                     {endLabel}
@@ -219,6 +177,12 @@ export default function EventDetail() {
               <h1 className="font-urbanist md:text-4xl text-3xl font-black text-slate-900 mb-2 tracking-tight">
                 {event?.title || t("Event Products")}
               </h1>
+              {eventError && (
+                <div role="alert" className="mb-3 text-sm text-red-700">
+                  {t(eventPageError(eventError, "information"))}{" "}
+                  <button type="button" className="font-semibold underline" onClick={() => setInfoRevision((value) => value + 1)}>{t("Try again")}</button>
+                </div>
+              )}
               <p className="text-slate-500 font-ggf text-sm md:text-base">
                 {t("Explore and track products participating in this specific event. Get notified when prices drop.")}
               </p>
@@ -236,8 +200,9 @@ export default function EventDetail() {
                 className="block w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl leading-5 bg-slate-50 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all sm:text-sm font-medium shadow-sm"
                 type="text"
                 placeholder={t("Search products in this event...")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label={t("Search products in this event...")}
+                value={filters.search}
+                onChange={(e) => updateFilters({ search: e.target.value })}
               />
             </div>
           </div>
@@ -245,7 +210,11 @@ export default function EventDetail() {
 
         {/* SECTION 2: PRODUCT GRID */}
         <div>
-          {loading ? (
+          {retrying ? (
+            <div role="status" className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-600">
+              {t("Event products are loading. Retrying…")}
+            </div>
+          ) : loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {[...Array(8)].map((_, index) => (
                 <div
@@ -266,7 +235,12 @@ export default function EventDetail() {
                 </div>
               ))}
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : loadError ? (
+            <div role="alert" className="rounded-3xl border border-red-100 bg-white p-8 text-center">
+              <p className="text-slate-700">{t(eventPageError(loadError, "products"))}</p>
+              <button type="button" onClick={refresh} className="mt-4 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-gray-50">{t("Try again")}</button>
+            </div>
+          ) : products.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 bg-white border border-slate-200/60 rounded-3xl border-dashed">
               <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-6 shadow-inner">
                 <FontAwesomeIcon
@@ -277,17 +251,13 @@ export default function EventDetail() {
               <h3 className="text-xl font-bold text-slate-900 mb-2 font-urbanist">
                 {t("No products found")}
               </h3>
-              {loadError ? (
-                <p className="text-slate-500 max-w-md text-center mb-6 font-medium">{loadError}</p>
-              ) : (
-                <p className="text-slate-500 max-w-md text-center mb-6 font-medium">
-                  {t("We couldn't find any products matching \"{{query}}\" in this event.", { query: searchQuery })}
-                </p>
-              )}
+              <p className="text-slate-500 max-w-md text-center mb-6 font-medium">
+                {t("We couldn't find any products matching \"{{query}}\" in this event.", { query: filters.search })}
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProducts.map((item, index) => {
+              {products.map((item, index) => {
                 const isTracking = trackingId === item.productId;
 
                 const oldPrice = item.initialPrice || 0;
@@ -310,7 +280,6 @@ export default function EventDetail() {
                         -{discountPercent}%
                       </div>
                     )}
-
                     <div className="relative aspect-[4/3] w-full bg-slate-50 rounded-2xl mb-4 p-4 overflow-hidden flex items-center justify-center">
                       <img
                         src={item.imageURL || "https://via.placeholder.com/200"}
@@ -437,6 +406,7 @@ export default function EventDetail() {
               })}
             </div>
           )}
+          {!loading && !loadError && data && <Pagination page={page} pageSize={data.pageSize} total={data.total} onPageChange={setPage} />}
         </div>
       </div>
     </div>

@@ -6,18 +6,16 @@ import { getAdminStats } from '../../api/adminApi';
 import PlatformBadge from '../../components/PlatformBadge';
 import { formatDateTime, formatNumber, formatPrice } from './format';
 import { useTranslation } from 'react-i18next';
-import i18n from '../../i18n';
 
-// Giao diện SaaS sáng (thử nghiệm). Màu theo skill dataviz: 3 chuỗi = 3 slot đầu của bảng màu đã kiểm định
-// (validate_palette.js trên nền #ffffff: PASS, aqua < 3:1 → có chú thích + nút xem bảng). Chữ luôn dùng màu chữ, không dùng màu chuỗi.
-const INK = { primary: '#0b0b0b', secondary: '#52514e', muted: '#898781', grid: '#e1e0d9', axis: '#c3c2b7' };
+// Brand colors distinguish chart series; labels and axes use the navy/neutral palette.
+const INK = { primary: '#0D2D5B', secondary: '#294A6E', muted: '#647B94', grid: '#DCE6F0', axis: '#AFC0D0' };
 // name là câu tiếng Anh (khoá dịch) – dịch lúc hiển thị bằng t(s.name)
 const SERIES = [
-  { key: 'newProducts', name: 'New products', color: '#2a78d6' },
-  { key: 'newUsers', name: 'New users', color: '#eb6834' },
-  { key: 'notifications', name: 'Price alerts', color: '#1baf7a' },
+  { key: 'newProducts', name: 'New products', color: '#00B4E6' },
+  { key: 'newUsers', name: 'New users', color: '#2E7DFF' },
+  { key: 'notifications', name: 'Price alerts', color: '#0D2D5B' },
 ];
-const BAR = '#2a78d6'; // xếp hạng theo sàn: một màu (độ lớn), tên sàn đã có nhãn riêng
+const BAR = '#2E7DFF'; // xếp hạng theo sàn: một màu (độ lớn), tên sàn đã có nhãn riêng
 
 const CARD = 'bg-white rounded-xl border border-slate-200';
 
@@ -34,7 +32,7 @@ export default function StatsPanel() {
       setStats(await getAdminStats());
     } catch (err) {
       console.error(err);
-      setError(err.response ? getErrorMessage(err, i18n.t('Couldn\'t load statistics.')) : i18n.t('Can\'t reach the backend server.'));
+      setError(err.response ? getErrorMessage(err, 'Couldn\'t load statistics.') : 'Can\'t reach the backend server.');
     } finally {
       setLoading(false);
     }
@@ -50,7 +48,7 @@ export default function StatsPanel() {
   if (error) {
     return (
       <div className={`${CARD} p-8 text-center`}>
-        <p className="text-sm text-rose-700">{error}</p>
+        <p className="text-sm text-rose-700">{t(error)}</p>
         <button onClick={load} className="mt-4 px-4 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">{t("Try again")}</button>
       </div>
     );
@@ -163,8 +161,8 @@ function Sparkline({ values }) {
   const last = values.length - 1;
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="shrink-0">
-      <polyline points={points} fill="none" stroke="#b4b2a9" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(last)} cy={y(values[last])} r="3" fill="#2a78d6" stroke="#ffffff" strokeWidth="2" />
+      <polyline points={points} fill="none" stroke="#C5D3E1" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(last)} cy={y(values[last])} r="3" fill="#2E7DFF" stroke="#ffffff" strokeWidth="2" />
     </svg>
   );
 }

@@ -1,0 +1,15 @@
+.user-ui {
+  font-family: var(--font-inter);
+}
+
+.user-ui :is(.font-gg, .font-ggf, .font-lexend, .font-urbanist, .font-syne, .font-questrial, .font-poppins, .font-raleway, .font-bg, .font-mtd) {
+  font-family: var(--font-inter);
+}
+
+.user-ui :is(button:not(:disabled), a[href]:not([aria-disabled="true"]), summary, [role="button"]:not([aria-disabled="true"]), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), select:not(:disabled)) {
+  cursor: pointer;
+}
+
+.user-ui :is(button:disabled, input[type="checkbox"]:disabled, input[type="radio"]:disabled, select:disabled, [role="button"][aria-disabled="true"], a[aria-disabled="true"]) {
+  cursor: not-allowed;
+}

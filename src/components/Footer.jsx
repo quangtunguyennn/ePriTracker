@@ -1,131 +1,99 @@
-import { faFacebook } from "@fortawesome/free-brands-svg-icons";
-
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-
-import { faLinkedin } from "@fortawesome/free-brands-svg-icons";
-
-import { faEnvelope } from "@fortawesome/free-solid-svg-icons";
-
-import { faStrava } from "@fortawesome/free-brands-svg-icons";
+import { ArrowRight, Mail } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import Brand from "./Brand";
+
+const navigationLinks = [
+  { to: "/", label: "Home" },
+  { to: "/about", label: "About Us" },
+  { to: "/products", label: "Price Tracker" },
+  { to: "/events", label: "Events" },
+  { to: "/blog", label: "Blog" },
+  { to: "/contact", label: "Contact" },
+];
 
 export default function Footer() {
   const { t } = useTranslation();
+  const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim();
+
   return (
-    <>
-      <div className="bg-black flex gap-20 pl-40 pr-40 pt-20 text-white">
-        <div className="w-3/4">
-          <div className="text-white pb-2">
-            <div className="flex gap-8 ">
-              <p className="font-syne text-5xl font-black pb-4 italic">
-                ePriTracker
-              </p>
+    <footer className="relative isolate overflow-hidden border-t border-white/10 bg-gradient-to-br from-brand-navy via-brand-navy to-slate-950 text-white">
+      <div className="pointer-events-none absolute -right-32 -top-40 -z-10 h-96 w-96 rounded-full bg-brand-blue/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-48 left-1/4 -z-10 h-80 w-80 rounded-full bg-brand-cyan/10 blur-3xl" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-cyan/70 to-transparent" />
 
-              {/* <div className="bg-mist-50 rounded-full flex items-center justify-center p-4">
-
-                <img className="w-8 h-8 object-contain" src="/paypal.png" />
-
-              </div> */}
-            </div>
-
-            <p className=" -mt-12 pl-14 font-syne text-7xl text-yellow-700 font-semibold italic">
-              {t("Track Smarter")}
-            </p>
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 sm:py-14 md:grid-cols-2 lg:grid-cols-3 lg:gap-14 lg:px-8 lg:py-16">
+        <section className="min-w-0 md:col-span-2 lg:col-span-1">
+          <div className="mb-5 inline-flex rounded-xl bg-white p-1.5 shadow-lg shadow-black/10 ring-1 ring-white/70">
+            <Brand imageClassName="h-9 w-40 sm:h-10 sm:w-44" />
           </div>
+          <h2 className="font-urbanist text-2xl font-bold tracking-tight sm:text-3xl">
+            {t("Track Prices Automagically.")}
+          </h2>
+          <p className="mt-3 max-w-md text-sm leading-6 text-slate-300">
+            {t("ePriTracker helps you follow product prices, see the latest updates, and keep your target prices in one place.")}
+          </p>
+          <Link
+            to="/products"
+            className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-cyan px-5 py-2.5 text-sm font-bold text-brand-navy shadow-lg shadow-brand-cyan/15 transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
+          >
+            {t("Start Tracking Now!")}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
 
-          <div>
-            <div className="flex justify-between pt-4 font-urbanist font-semibold text-xl text-gray-300 pb-12 border-b border-gray-600 flex pl-20 pr-20">
-              <div>
-                <p className="block bg-orange-500 hover:bg-orange-600 text-white font-semibold py-1 px-24 rounded-br-3xl rounded-tr-sm rounded-bl-lg transition duration-300 shadow-md">
-                  <FontAwesomeIcon
-                    icon={faStrava}
-                    className="mr-4"
-                  ></FontAwesomeIcon>
+        <nav aria-label={t("Explore")} className="min-w-0">
+          <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-white">
+            {t("Explore")}
+          </h2>
+          <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3">
+            {navigationLinks.map(({ to, label }) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className="inline-flex min-h-8 items-center text-sm text-slate-300 transition-colors hover:text-brand-cyan focus:outline-none focus-visible:text-brand-cyan focus-visible:underline"
+                >
+                  {t(label)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-                  <a href="/products" className="no-underline text-white">
-                    {t("Start Tracking Now!")}
-                  </a>
-                </p>
-              </div>
-
-              <div className="flex gap-12">
-                <a href="/" className="hover:underline">
-                  {t("Home")}
-                </a>
-
-                <a href="/events" className="hover:underline">
-                  {t("Events")}
-                </a>
-              </div>
+        <section className="min-w-0">
+          <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-white">
+            {t("Support")}
+          </h2>
+          <p className="mt-5 max-w-sm text-sm leading-6 text-slate-300">
+            {t("Have a question about tracking prices or using ePriTracker? We'd be glad to hear from you.")}
+          </p>
+          <Link
+            to="/contact"
+            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-brand-cyan transition-colors hover:text-white focus:outline-none focus-visible:underline"
+          >
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            {t("Get in touch")}
+          </Link>
+          {contactEmail && (
+            <div>
+              <a
+                href={`mailto:${contactEmail}?subject=${encodeURIComponent(t("ePriTracker support request"))}`}
+                className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg text-sm text-slate-300 transition-colors hover:text-brand-cyan focus:outline-none focus-visible:underline"
+              >
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="break-all">{contactEmail}</span>
+              </a>
             </div>
+          )}
+        </section>
+      </div>
 
-            <div className="flex justify-between cursor-pointer font-questrial text-[14px] p-4 border-b border-gray-600 text-gray-500">
-              <div>
-                <p className="hover:underline-offset-4 hover:underline">
-                  {t("Terms of Use")}
-                </p>
-
-                <p className="hover:underline-offset-4 hover:underline">
-                  {t("Data Protection Policy")}
-                </p>
-
-                <p className="hover:underline-offset-4 hover:underline">
-                  {t("Customize Cookies")}
-                </p>
-              </div>
-
-              <div>
-                <p className="hover:underline-offset-4 hover:underline">
-                  {t("Cookie Statement")}
-                </p>
-
-                <p className="hover:underline-offset-4 hover:underline">
-                  {t("Risk Violation Reporting")}
-                </p>
-              </div>
-
-              <div>
-                <p className="hover:underline-offset-4 hover:underline">
-                  {t("Vulnerability Disclosure")}
-                </p>
-
-                <p className="hover:underline-offset-4 hover:underline">
-                  Procurement @ ePriTracker
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-between text-white font-syne p-4">
-              <div>
-                <p className="text-gray-400 font-medium font-lexend">
-                  {t("Copyright © 2026 TK team.")}
-                </p>
-              </div>
-
-              <div className="flex gap-2">
-                <FontAwesomeIcon
-                  icon={faFacebook}
-                  className="text-2xl"
-                ></FontAwesomeIcon>
-
-                <FontAwesomeIcon
-                  icon={faLinkedin}
-                  className="text-2xl"
-                ></FontAwesomeIcon>
-
-                <FontAwesomeIcon
-                  icon={faEnvelope}
-                  className="text-2xl"
-                ></FontAwesomeIcon>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-white w-1/4">
-          <img src="/f-2.png" alt="" />
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 text-center text-xs text-slate-400 sm:px-8 md:flex-row md:items-center md:justify-between md:text-left">
+          <p>© {new Date().getFullYear()} ePriTracker. {t("All rights reserved.")}</p>
+          <p>{t("Shop Smarter, Save Bigger.")}</p>
         </div>
       </div>
-    </>
+    </footer>
   );
 }

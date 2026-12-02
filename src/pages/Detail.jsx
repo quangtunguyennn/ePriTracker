@@ -8,7 +8,6 @@ import {
   getProduct,
   getReviewVideos,
   getSuggestions,
-  refreshSuggestions,
 } from "../api/productApi";
 import {
   RefreshCw,
@@ -19,12 +18,14 @@ import {
   Play,
   ExternalLink,
   Search,
+  Tag,
 } from "lucide-react";
 import PlatformBadge from "../components/PlatformBadge";
 import StockBadge from "../components/StockBadge";
 import DelistedBadge from "../components/DelistedBadge";
 import { getPlatformFromUrl } from "../utils/platform";
 import { askTargetPrice } from "../utils/targetPricePrompt";
+import { productActionError } from "../api/userFacingErrors";
 import toast, { Toaster } from "react-hot-toast"; // 🟢 Import react-hot-toast
 import {
   XAxis,
@@ -45,7 +46,7 @@ const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const RANGES = [7, 30, 90];
 const MAX_POINTS = 400; // nhiều hơn thì gộp theo ngày để biểu đồ mượt
-const ORANGE = "#f97316";
+const BRAND_BLUE = "#2E7DFF";
 const GREEN = "#059669";
 
 const vnd = (n) => `${Math.round(n).toLocaleString("vi-VN")} ₫`;
@@ -378,8 +379,8 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
           <AreaChart data={series} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={ORANGE} stopOpacity={0.25} />
-                <stop offset="95%" stopColor={ORANGE} stopOpacity={0} />
+                <stop offset="5%" stopColor={BRAND_BLUE} stopOpacity={0.25} />
+                <stop offset="95%" stopColor={BRAND_BLUE} stopOpacity={0} />
               </linearGradient>
             </defs>
 
@@ -411,7 +412,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
 
             <Tooltip
               content={<ChartTooltip lowest={low} showLowest={!flat} />}
-              cursor={{ stroke: ORANGE, strokeWidth: 1, strokeDasharray: "4 4" }}
+              cursor={{ stroke: BRAND_BLUE, strokeWidth: 1, strokeDasharray: "4 4" }}
             />
 
             {/* Đáy kỳ (không vẽ khi giá phẳng vì sẽ trùng với đường giá) */}
@@ -435,11 +436,11 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
             <Area
               type="stepAfter"
               dataKey="price"
-              stroke={ORANGE}
+              stroke={BRAND_BLUE}
               strokeWidth={2.5}
               fill={`url(#${gradientId})`}
               dot={false}
-              activeDot={{ r: 6, fill: ORANGE, stroke: "#fff", strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: BRAND_BLUE, stroke: "#fff", strokeWidth: 2 }}
               isAnimationActive={!reducedMotion}
             />
 
@@ -450,7 +451,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
                 x={p.t}
                 y={p.price}
                 r={4}
-                fill={ORANGE}
+                fill={BRAND_BLUE}
                 stroke="#fff"
                 strokeWidth={2}
                 ifOverflow="hidden"
@@ -872,29 +873,10 @@ export default function Detail() {
     });
   };
 
-  // Làm mới danh sách gợi ý
-  const handleRefreshBtn = async () => {
-    if (!id || loadingSuggestions) return;
-
-    try {
-      setLoadingSuggestions(true);
-      setErrorSuggestions(null);
-
-      setSuggestions(await refreshSuggestions(id));
-    } catch (err) {
-      console.error("Error refreshing suggestions:", err);
-      setErrorSuggestions(
-        t("Failed to refresh suggestions. Please try again later."),
-      );
-    } finally {
-      setLoadingSuggestions(false);
-    }
-  };
-
   // Xử lý khi bấm nút Track
   const handleTrackProduct = async (suggestion, itemIdentifier) => {
     if (!suggestion.productLink) {
-      toast.error(t("Cannot track this product: Missing product link."), {
+      toast.error(t("This product can't be tracked right now. Please try again later."), {
         position: "top-right",
       });
       return;
@@ -918,11 +900,7 @@ export default function Detail() {
       });
     } catch (err) {
       console.error("Error tracking product:", err);
-      const errorMsg =
-        err.response?.data?.message ||
-        t("Failed to track this product. Please try again.");
-
-      toast.error(errorMsg, {
+      toast.error(t(productActionError(err, "track")), {
         id: toastId,
         position: "top-right",
       });
@@ -933,7 +911,7 @@ export default function Detail() {
 
   return (
     <div className="min-h-screen bg-slate-50/50 py-10 px-4 sm:px-6 lg:px-8 font-syne selection:bg-orange-100 selection:text-orange-900">
-      <Toaster position="top-right" reverseOrder={false} />
+      <Toaster position="top-right" reverseOrder={false} toastOptions={{ className: "font-inter" }} />
 
       <div className="max-w-6xl mx-auto space-y-8" id="detail">
         {/* Navigation / Breadcrumb */}
@@ -990,7 +968,7 @@ export default function Detail() {
           </div>
         ) : !product ? (
           <div className="bg-white rounded-3xl p-16 text-center shadow-sm border border-slate-100">
-            <span className="text-6xl mb-4 block">🔍</span>
+            <Search className="mx-auto mb-4 h-16 w-16 text-slate-400" aria-hidden="true" />
             <p className="text-2xl text-slate-700 font-bold mb-2">
               {t("Product not found!")}
             </p>
@@ -1053,7 +1031,7 @@ export default function Detail() {
                 </div>
 
                 <div className="lg:col-span-7 flex flex-col h-full min-w-0">
-                  <div className="bg-gradient-to-br from-orange-50 to-amber-50/30 border border-orange-100/80 rounded-2xl p-6 md:p-8 mb-8 shadow-[inset_0_1px_4px_rgba(255,255,255,0.5)]">
+                  <div className="bg-gradient-to-br from-orange-50 to-blue-50/30 border border-orange-100/80 rounded-2xl p-6 md:p-8 mb-8 shadow-[inset_0_1px_4px_rgba(255,255,255,0.5)]">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6 pb-6 border-b border-orange-200/50">
                       <div className="min-w-0">
                         <span className="text-[11px] text-gray-800 uppercase font-bold tracking-wider mb-1.5 block">
@@ -1197,7 +1175,7 @@ export default function Detail() {
               {product.description &&
               typeof product.description === "string" ? (
                 <div
-                  className="prose prose-slate prose-lg max-w-none text-slate-600 font-ggf leading-relaxed marker:text-orange-500"
+                  className="prose prose-slate prose-lg  max-w-none text-slate-600 font-ggf leading-relaxed marker:text-orange-500"
                   dangerouslySetInnerHTML={{ __html: product.description }}
                 />
               ) : (
@@ -1244,25 +1222,6 @@ export default function Detail() {
                 {t("Similar products with better pricing options.")}
               </p>
             </div>
-
-            <button
-              onClick={handleRefreshBtn}
-              disabled={loadingSuggestions}
-              className="group mt-4 inline-flex font-questrial text-lg cursor-pointer items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 active:scale-95 transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 self-start sm:self-auto"
-            >
-              <RefreshCw
-                className={`w-6 h-6 text-gray-400 group-hover:text-amber-600 transition-transform duration-500 ${
-                  loadingSuggestions
-                    ? "animate-spin text-amber-600"
-                    : "group-hover:rotate-180"
-                }`}
-              />
-              <span>
-                {loadingSuggestions
-                  ? t("Refreshing...")
-                  : t("Refresh Suggestions Now")}
-              </span>
-            </button>
           </div>
 
           {loadingSuggestions ? (
@@ -1286,12 +1245,12 @@ export default function Detail() {
             </div>
           ) : suggestions.length === 0 ? (
             <div className="bg-white py-16 px-4 rounded-3xl shadow-sm border border-slate-100 border-dashed text-center">
-              <span className="text-5xl mb-4 block">🏷️</span>
+              <Tag className="mx-auto mb-4 h-12 w-12 text-slate-400" aria-hidden="true" />
               <h3 className="text-xl font-bold text-slate-900 mb-2 font-questrial">
                 {t("No cheaper similar products found")}
               </h3>
               <p className="text-slate-500 max-w-md mx-auto">
-                {t("We couldn't find a similar product at a lower price on the other supported platforms right now. Prices change often – try refreshing later.")}
+                {t("We couldn't find a similar product at a lower price on the other supported platforms right now. Prices change often – please check again later.")}
               </p>
             </div>
           ) : (
@@ -1340,7 +1299,7 @@ export default function Detail() {
                       </p>
                       <div className="mb-4">
                         <p className="text-sm font-questrial font-bold text-slate-800">
-                          {t("Last updated at -")}
+                          {t("Last updated at ")}
                         </p>
                         <p className="text-sm font-extrabold font-urbanist text-slate-600">
                           {formatDateTime(item.lastUpdatedAt)}
@@ -1351,13 +1310,13 @@ export default function Detail() {
                         <button
                           onClick={() => handleTrackProduct(item, itemKey)}
                           disabled={isItemTracking}
-                          className="group relative flex-1 inline-flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl font-urbanist font-semibold text-xs tracking-wider uppercase text-slate-100 bg-slate-900 hover:bg-slate-950 border border-slate-800 hover:border-amber-500/50 shadow-[0_1px_3px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.1)] hover:shadow-[0_4px_20px_-2px_rgba(245,158,11,0.25)] active:scale-[0.98] transition-all duration-300 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer overflow-hidden"
+                          className="group relative flex-1 inline-flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl font-urbanist font-semibold text-xs tracking-wider uppercase text-slate-100 bg-slate-900 hover:bg-slate-950 border border-slate-800 hover:border-blue-500/50 shadow-[0_1px_3px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.1)] hover:shadow-[0_4px_20px_-2px_rgba(46,125,255,0.25)] active:scale-[0.98] transition-all duration-300 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer overflow-hidden"
                         >
-                          <span className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-400/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
+                          <span className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-400/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
 
                           {isItemTracking ? (
                             <>
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-400" />
                               <span className="text-slate-300 lowercase text-xs font-medium">
                                 {t("TRACKING")}
                               </span>

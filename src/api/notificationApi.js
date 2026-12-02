@@ -1,4 +1,4 @@
-import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
+import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/signalr";
 import api, { API_BASE_URL } from "./client";
 import { getToken } from "./authStorage";
 
@@ -21,12 +21,13 @@ export const markAllNotificationsRead = () =>
 
 /**
  * Kết nối SignalR: server chỉ gửi tín hiệu "notificationsChanged" (không kèm nội dung) → bên dùng tự gọi API tải lại.
- * JWT gửi qua query "access_token" (WebSocket không đặt được header). withCredentials: false vì backend dùng CORS "AllowAll".
+ * Long Polling gửi JWT qua header thay vì đưa vào URL như WebSocket/SSE trên trình duyệt.
  */
 export const createNotificationConnection = () =>
   new HubConnectionBuilder()
     .withUrl(`${API_BASE_URL}/hubs/notifications`, {
       accessTokenFactory: () => getToken() ?? "",
+      transport: HttpTransportType.LongPolling,
       withCredentials: false,
     })
     .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])

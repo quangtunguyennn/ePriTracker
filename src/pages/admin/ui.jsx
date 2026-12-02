@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 // Thành phần giao diện dùng chung cho các tab trang Admin – kiểu SaaS sáng: thẻ trắng, viền mảnh, chữ xám đậm/nhạt
 
-export const PANEL = "bg-white rounded-xl border border-slate-200";
+export const PANEL = "bg-white rounded-xl border border-slate-200 shadow-sm shadow-slate-200/40";
 
 export function Panel({ title, subtitle, actions, children, className = "" }) {
   return (
@@ -65,7 +65,7 @@ export function ErrorBox({ message, onRetry }) {
   const { t } = useTranslation();
   return (
     <div className={`${PANEL} p-8 text-center`}>
-      <p className="text-sm text-rose-700">{message}</p>
+      <p className="text-sm text-rose-700">{t(message)}</p>
       {onRetry && (
         <button onClick={onRetry} className="mt-4 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
           {t("Try again")}

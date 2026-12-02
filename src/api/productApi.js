@@ -1,7 +1,15 @@
 import api from "./client";
 
-export const getTrackedProducts = () =>
-  api.get("/api/product/all").then((res) => res.data);
+export const getTrackedProducts = (search) =>
+  api.get("/api/product/all", { params: { search: search || undefined } }).then((res) => res.data);
+
+export const getTrackedProductsPage = (params) =>
+  api.get("/api/product/all/paged", { params }).then((res) => {
+    if (typeof res.data?.hasTrackedProducts !== "boolean") {
+      throw new Error("Invalid tracked products pagination response.");
+    }
+    return res.data;
+  });
 
 export const getProduct = (id) =>
   api.get("/product", { params: { id } }).then((res) => res.data);

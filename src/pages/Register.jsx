@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { register } from "../api/authApi";
-import { withRedirect } from "../utils/redirect";
+import { authErrorKey } from "../api/authErrors";
+import { saveAuth } from "../api/authStorage";
+import { safeRedirect, withRedirect } from "../utils/redirect";
 import { useTranslation } from "react-i18next";
-import LanguageSwitcher from "../components/LanguageSwitcher";
+import GoogleSignIn from "../components/GoogleSignIn";
 import {
   Mail,
   Lock,
@@ -11,8 +13,7 @@ import {
   EyeOff,
   Loader2,
   AlertCircle,
-  User,
-  CheckCircle2
+  User
 } from "lucide-react";
 
 export default function Register() {
@@ -23,7 +24,6 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -31,70 +31,41 @@ export default function Register() {
   // Giữ trang đang xem dở (vd khách bấm "Track Deal") qua bước đăng ký → đăng nhập
   const [searchParams] = useSearchParams();
   const loginPath = withRedirect("/login", searchParams.get("redirect"));
+  const redirect = safeRedirect(searchParams.get("redirect"));
+
+  const finishLogin = ({ token, userRoles }) => {
+    saveAuth(token, userRoles);
+    navigate(userRoles?.includes("Admin") ? "/admin" : (redirect ?? "/"));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
     setIsLoading(true);
 
     try {
       // Gọi API đăng ký
       await register({ firstName, lastName, email, password });
 
-      // Hiển thị thông báo thành công và chuyển hướng về trang login sau 2 giây
-      setSuccess(t("Account created successfully! Redirecting to login..."));
-      setTimeout(() => {
-        navigate(loginPath);
-      }, 2000);
+      navigate(withRedirect("/verify-email", redirect), { state: { email, codeSent: true, registration: true } });
 
     } catch (err) {
-      console.error("Register error:", err);
-      if (err.response && err.response.data) {
-        setError(err.response.data.message || t("Registration failed. Please try again."));
-      } else {
-        setError(t("Unable to connect to the server. Please try again later."));
+      if (err.response?.status === 503) {
+        navigate(withRedirect("/verify-email", searchParams.get("redirect")), {
+          state: { email, deliveryFailed: true, registration: true },
+        });
+        return;
       }
+      setError(authErrorKey(err, "Registration failed. Please try again.", {
+        400: "The email may already be in use or the information is invalid. Check your details, verify your email, or sign in with your password or Google.",
+      }));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex w-full bg-white font-urbanist">
-      {/* 1. Left Section: Branding & Marketing */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-slate-900 p-12 text-white relative overflow-hidden">
-        {/* Background Effects */}
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.2),transparent_50%)]" />
-        <div className="absolute bottom-0 right-0 w-full h-full bg-[radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.15),transparent_50%)]" />
-
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="bg-white p-2 rounded-full flex items-center justify-center shadow-sm">
-            <img
-              className="w-10 h-10 rounded-full object-contain"
-              src="/paypal.png"
-              alt="Logo"
-            />
-          </div>
-          <span className="text-3xl font-bold tracking-tight">ePriTracker</span>
-        </div>
-
-        <div className="font-syne text-4xl text-center relative z-10">
-          <p>{t("Join us today...")}</p>
-          <p className="text-lg text-slate-400 mt-4 font-urbanist">
-            {t("Start tracking prices with intelligent automation.")}
-          </p>
-        </div>
-
-        <div className="relative z-10 text-sm text-slate-500">
-          © {new Date().getFullYear()} ePriTracker. {t("All rights reserved.")}
-        </div>
-      </div>
-
-      {/* 2. Right Section: Register Form */}
-      <div className="relative flex-1 flex flex-col justify-center items-center p-8 sm:p-12">
-        <LanguageSwitcher className="absolute top-6 right-6" />
-        <div className="w-full max-w-md">
+    <div className="w-full max-w-md">
           {/* Header Form */}
           <div className="mb-8 text-center lg:text-left">
             <h2 className="text-3xl font-bold text-slate-900 mb-2">{t("Create an Account")}</h2>
@@ -108,15 +79,7 @@ export default function Register() {
             {error && (
               <div className="flex items-center gap-3 p-4 bg-red-50/50 border border-red-200 text-red-600 rounded-xl text-sm animate-in fade-in slide-in-from-top-2 duration-300">
                 <AlertCircle className="w-5 h-5 shrink-0" />
-                <p>{error}</p>
-              </div>
-            )}
-
-            {/* Success Message */}
-            {success && (
-              <div className="flex items-center gap-3 p-4 bg-green-50/50 border border-green-200 text-green-600 rounded-xl text-sm animate-in fade-in slide-in-from-top-2 duration-300">
-                <CheckCircle2 className="w-5 h-5 shrink-0" />
-                <p>{success}</p>
+                <p>{t(error)}</p>
               </div>
             )}
 
@@ -134,6 +97,7 @@ export default function Register() {
                   <input
                     type="text"
                     required
+                    maxLength={50}
                     className="block w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all duration-200"
                     placeholder="John"
                     value={firstName}
@@ -154,6 +118,7 @@ export default function Register() {
                   <input
                     type="text"
                     required
+                    maxLength={50}
                     className="block w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all duration-200"
                     placeholder="Doe"
                     value={lastName}
@@ -175,6 +140,7 @@ export default function Register() {
                 <input
                   type="email"
                   required
+                  maxLength={255}
                   className="block w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all duration-200"
                   placeholder="admin@company.com"
                   value={email}
@@ -195,6 +161,8 @@ export default function Register() {
                 <input
                   type={showPassword ? "text" : "password"}
                   required
+                  minLength={8}
+                  maxLength={256}
                   className="block w-full pl-11 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all duration-200 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden"
                   placeholder="••••••••"
                   value={password}
@@ -217,7 +185,7 @@ export default function Register() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isLoading || success !== ""}
+              disabled={isLoading}
               className="relative w-full flex justify-center items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:opacity-70 disabled:cursor-not-allowed mt-4"
             >
               {isLoading ? (
@@ -230,6 +198,8 @@ export default function Register() {
               )}
             </button>
 
+            <GoogleSignIn onLogin={finishLogin} onError={setError} />
+
             {/* Login Link */}
             <div className="text-center pt-2">
               <span className="text-sm text-slate-500">{t("Already have an account?")} </span>
@@ -240,9 +210,7 @@ export default function Register() {
                 {t("Sign in here")}
               </Link>
             </div>
-          </form>
-        </div>
-      </div>
+      </form>
     </div>
   );
 }

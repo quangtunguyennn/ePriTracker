@@ -4,6 +4,7 @@ import { crawlPreviewEvents, deleteEvent, postEvent, togglePublishEvent } from '
 import { RefreshCw } from 'lucide-react';
 import { LoadingRow, PANEL, Pill } from './ui';
 import { useTranslation } from 'react-i18next';
+import { confirmAdminAction, showAdminNotice } from './dialog';
 
 // Sự kiện Tiki: Admin xem trước / đăng / gỡ / xoá (chuyển nguyên từ Admin.jsx, không đổi hành vi)
 export default function TikiEventsPanel() {
@@ -20,9 +21,9 @@ export default function TikiEventsPanel() {
     } catch (error) {
       console.error(error);
       if (error.response) {
-        alert(t('Error: {{message}}', { message: getErrorMessage(error, t('Request failed')) }));
+        await showAdminNotice(t('Error: {{message}}', { message: getErrorMessage(error, t('Request failed')) }));
       } else {
-        alert(t('Unable to connect to the backend server!'));
+        await showAdminNotice(t('Unable to connect to the backend server!'));
       }
     } finally {
       setIsCrawling(false);
@@ -33,14 +34,12 @@ export default function TikiEventsPanel() {
     try {
       // BE cào thử ngay sau khi đăng và báo số sản phẩm (0 = trang mã giảm giá / chưa mở bán → người dùng mở ra sẽ trống)
       const result = await postEvent(tikiEvent);
-      alert(result?.productCount === 0 ? `⚠️ ${result.message}` : `🎉 ${result?.message ?? t('Event published successfully!')}`);
+      await showAdminNotice(result?.productCount === 0 ? result.message : (result?.message ?? t('Event published successfully!')), result?.productCount === 0 ? 'warning' : 'success');
       // GỌI LẠI HÀM CRAWL ĐỂ LẤY EVENT ID MỚI NHẤT
       handleCrawlEvents();
     } catch (error) {
       console.error(error);
-      if (error.response) {
-        alert(t('Error: {{message}}', { message: getErrorMessage(error, t('Request failed')) }));
-      }
+      await showAdminNotice(error.response ? t('Error: {{message}}', { message: getErrorMessage(error, t('Request failed')) }) : t('Unable to connect to the backend server!'));
     }
   };
 
@@ -58,7 +57,12 @@ export default function TikiEventsPanel() {
 
   const handleDeleteEvent = async (eventId) => {
     // 1. Hiển thị cảnh báo để tránh Admin ấn nhầm
-    const isConfirm = window.confirm(t("This event has ended on Tiki. Are you sure you want to delete it from the system?"));
+    const isConfirm = await confirmAdminAction({
+      title: t('Delete'),
+      message: t("This event has ended on Tiki. Are you sure you want to delete it from the system?"),
+      confirmLabel: t('Delete'),
+      danger: true,
+    });
     if (!isConfirm) return;
 
     try {
@@ -69,9 +73,9 @@ export default function TikiEventsPanel() {
     } catch (error) {
       console.error(error);
       if (error.response) {
-        alert(t('Delete failed: {{message}}', { message: getErrorMessage(error, t('Unknown error')) }));
+        await showAdminNotice(t('Delete failed: {{message}}', { message: getErrorMessage(error, t('Unknown error')) }));
       } else {
-        alert(t('Network error: Cannot connect to the server!'));
+        await showAdminNotice(t('Network error: Cannot connect to the server!'));
       }
     }
   };
@@ -95,7 +99,7 @@ export default function TikiEventsPanel() {
         </button>
       </div>
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <div className={`${PANEL} overflow-x-auto`}>
         {previewEvents.length === 0 ? (
           <LoadingRow text={isCrawling ? t('Fetching events from Tiki…') : t('Fetch events to review and publish Tiki campaigns.')} />
         ) : (

@@ -12,7 +12,7 @@ const api = axios.create({ baseURL: API_BASE_URL });
 // Tự gắn JWT vào mọi request (nếu đã đăng nhập)
 api.interceptors.request.use((config) => {
   const token = getToken();
-  if (token && !config.headers.Authorization) {
+  if (token && !config.skipAuth && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   // Backend trả câu lỗi (message) theo ngôn ngữ người dùng đang chọn
@@ -27,6 +27,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const sentToken = !!error.config?.headers?.Authorization;
+    if (sentToken) delete error.config.headers.Authorization;
     if (error.response?.status === 401 && sentToken && !error.config?.skipAuthRedirect) {
       clearAuth();
       if (window.location.pathname !== "/login") {

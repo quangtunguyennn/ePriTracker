@@ -21,13 +21,13 @@ export default function EventsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
+      <div className="flex w-full max-w-max overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
         {TABS.map(item => (
           <button
             key={item.id}
             aria-pressed={tab === item.id}
             onClick={() => select(item.id)}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${tab === item.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+            className={`shrink-0 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${tab === item.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
           >
             {t(item.label)}
           </button>

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { User, Settings, LogOut, LogIn, UserPlus } from 'lucide-react';
+import { Settings, LogOut, LogIn, UserPlus } from 'lucide-react';
+import { Link } from "react-router-dom";
 import { getMe } from '../api/authApi';
 import { clearAuth, getToken } from '../api/authStorage';
 import { useTranslation } from "react-i18next";
 
-export default function UserDropdownMenu() {
+export default function UserDropdownMenu({ className = "right-0 top-14", onClose }) {
   const { t } = useTranslation();
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
@@ -12,6 +13,16 @@ export default function UserDropdownMenu() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    let profileUpdated = false;
+    const handleProfileUpdated = (event) => {
+      profileUpdated = true;
+      setUserName(event.detail.userName);
+      setUserEmail(event.detail.userEmail);
+      setIsLoggedIn(true);
+      setIsLoading(false);
+    };
+    window.addEventListener("account-profile-updated", handleProfileUpdated);
     const getUserData = async () => {
       // If no token exists, set unauthenticated state
       if (!getToken()) {
@@ -23,20 +34,26 @@ export default function UserDropdownMenu() {
       try {
         const me = await getMe();
 
+        if (!active || profileUpdated) return;
         setUserName(me.userName);
         setUserEmail(me.userEmail);
         setIsLoggedIn(true);
       } catch (error) {
+        if (!active || profileUpdated) return;
         console.error("Failed to fetch user data:", error);
         // Remove invalid/expired token
         clearAuth();
         setIsLoggedIn(false);
       } finally {
-        setIsLoading(false);
+        if (active && !profileUpdated) setIsLoading(false);
       }
     };
 
     getUserData();
+    return () => {
+      active = false;
+      window.removeEventListener("account-profile-updated", handleProfileUpdated);
+    };
   }, []);
 
   // Navigation / Action Handlers
@@ -55,7 +72,7 @@ export default function UserDropdownMenu() {
   };
 
   return (
-    <div className="anim-pop absolute right-0 top-14 w-56 bg-white border border-gray-100 rounded-xl shadow-xl ring-1 ring-black/5 overflow-hidden font-lexend z-50">
+    <div className={`anim-pop absolute ${className} w-56 bg-white border border-gray-100 rounded-xl shadow-xl ring-1 ring-black/5 overflow-hidden font-lexend z-50`}>
       
       {/* 1. Loading State */}
       {isLoading ? (
@@ -79,21 +96,14 @@ export default function UserDropdownMenu() {
 
           {/* Menu Items */}
           <div className="p-1.5 flex flex-col gap-0.5">
-            <button 
-              type="button"
-              className="flex cursor-pointer items-center w-full gap-3 px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 hover:text-gray-900 transition-colors duration-200 text-left"
-            >
-              <User className="w-4 h-4 text-gray-500" />
-              {t("Profile")}
-            </button>
-
-            <button 
-              type="button"
+            <Link
+              to="/settings"
+              onClick={onClose}
               className="flex cursor-pointer items-center w-full gap-3 px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 hover:text-gray-900 transition-colors duration-200 text-left"
             >
               <Settings className="w-4 h-4 text-gray-500" />
               {t("Settings")}
-            </button>
+            </Link>
           </div>
 
           {/* Divider */}

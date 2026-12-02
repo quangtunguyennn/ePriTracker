@@ -75,7 +75,7 @@ export default function NotificationBell({ enabled = true }) {
         <div
           role="region"
           aria-label={ui.title}
-          className="anim-pop absolute right-0 top-12 z-50 w-[22rem] sm:w-96 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl ring-1 ring-black/5"
+          className="anim-pop absolute right-0 top-12 z-50 w-[calc(100vw-2rem)] max-w-[22rem] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl ring-1 ring-black/5 sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <p className="text-sm font-semibold text-slate-900">

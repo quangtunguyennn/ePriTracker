@@ -25,3 +25,11 @@ export const setAutoEventHidden = (eventId, hidden) =>
   api
     .put(`/api/admin/events/auto/${eventId}/hidden`, { hidden })
     .then((res) => res.data);
+
+/** Search all accounts, including inactive accounts. */
+export const getAdminUsers = (search, page, signal) =>
+  api.get("/api/admin/users", { params: { search: search || undefined, page }, signal }).then((res) => res.data);
+
+/** Deactivate a non-admin account without deleting its data. */
+export const deactivateAdminUser = (id) =>
+  api.post(`/api/admin/users/${encodeURIComponent(id)}/deactivate`);

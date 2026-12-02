@@ -6,7 +6,7 @@ import { RefreshCw } from 'lucide-react';
 import { ErrorBox, LoadingRow, PANEL, Pill } from './ui';
 import { formatAgo, formatDateTime, formatDuration } from './format';
 import { useTranslation, Trans } from 'react-i18next';
-import i18n from '../../i18n';
+import { confirmAdminAction, showAdminNotice } from './dialog';
 
 // Sự kiện của các sàn tự đăng (CellphoneS, HACOM, GearVN): xem, đồng bộ ngay, ẩn / hiện
 export default function AutoEventsPanel() {
@@ -22,7 +22,7 @@ export default function AutoEventsPanel() {
       setPlatforms(await getAutoEvents());
     } catch (err) {
       console.error(err);
-      setError(err.response ? getErrorMessage(err, i18n.t('Failed to load events.')) : i18n.t('Unable to connect to the backend server!'));
+      setError(err.response ? getErrorMessage(err, 'Failed to load events.') : 'Unable to connect to the backend server!');
     }
   }, []);
 
@@ -36,17 +36,22 @@ export default function AutoEventsPanel() {
     try {
       const updated = await syncAutoEvents(platform);
       replacePlatform(updated);
-      if (updated.lastSync && !updated.lastSync.success) alert(`⚠️ ${platform}: ${t('{{error}} – existing events were kept.', { error: updated.lastSync.error ?? t('Sync failed') })}`);
+      if (updated.lastSync && !updated.lastSync.success) await showAdminNotice(`${platform}: ${t('{{error}} – existing events were kept.', { error: updated.lastSync.error ?? t('Sync failed') })}`, 'warning');
     } catch (err) {
       console.error(err);
-      alert(err.response ? t('Error: {{message}}', { message: getErrorMessage(err, t('Sync failed')) }) : t('Unable to connect to the backend server!'));
+      await showAdminNotice(err.response ? t('Error: {{message}}', { message: getErrorMessage(err, t('Sync failed')) }) : t('Unable to connect to the backend server!'));
     } finally {
       setSyncing(prev => ({ ...prev, [platform]: false }));
     }
   };
 
   const handleToggleHidden = async (platform, evt) => {
-    if (!evt.isHiddenByAdmin && !window.confirm(t('Hide "{{title}}" from users? It stays hidden after future syncs until you show it again.', { title: evt.title }))) return;
+    if (!evt.isHiddenByAdmin && !await confirmAdminAction({
+      title: t('Hide'),
+      message: t('Hide "{{title}}" from users? It stays hidden after future syncs until you show it again.', { title: evt.title }),
+      confirmLabel: t('Hide'),
+      danger: true,
+    })) return;
 
     setBusyEventId(evt.eventId);
     try {
@@ -57,7 +62,7 @@ export default function AutoEventsPanel() {
       })));
     } catch (err) {
       console.error(err);
-      alert(err.response ? t('Error: {{message}}', { message: getErrorMessage(err, t('Request failed')) }) : t('Unable to connect to the backend server!'));
+      await showAdminNotice(err.response ? t('Error: {{message}}', { message: getErrorMessage(err, t('Request failed')) }) : t('Unable to connect to the backend server!'));
     } finally {
       setBusyEventId(null);
     }

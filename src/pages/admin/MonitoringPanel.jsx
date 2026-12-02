@@ -6,7 +6,6 @@ import PlatformBadge from '../../components/PlatformBadge';
 import { ErrorBox, LoadingRow, PANEL, Panel, Pill, SECONDARY_BUTTON, StatCard } from './ui';
 import { formatAgo, formatDateTime, formatDuration, formatNumber, formatPercent } from './format';
 import { useTranslation } from 'react-i18next';
-import i18n from '../../i18n';
 
 const REFRESH_MS = 30000;
 
@@ -41,7 +40,7 @@ export default function MonitoringPanel() {
       setError(null);
     } catch (err) {
       console.error(err);
-      setError(err.response ? getErrorMessage(err, i18n.t('Couldn\'t load monitoring data.')) : i18n.t('Can\'t reach the backend server.'));
+      setError(err.response ? getErrorMessage(err, 'Couldn\'t load monitoring data.') : 'Can\'t reach the backend server.');
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -260,7 +259,7 @@ function FetchStrategyPanel({ summary: s }) {
 
   return (
     <Panel
-      title={t('Hybrid fetching (HttpClient → Playwright)')}
+      title={t('Hybrid fetching (HttpClient to Playwright)')}
       subtitle={t('Product pages on every platform and Tiki event pages: HttpClient is tried first, Playwright only when it is blocked.')}
     >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
