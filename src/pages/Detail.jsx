@@ -21,6 +21,7 @@ import {
   Tag,
 } from "lucide-react";
 import PlatformBadge from "../components/PlatformBadge";
+import ProductGallery from "../components/ProductGallery";
 import StockBadge from "../components/StockBadge";
 import DelistedBadge from "../components/DelistedBadge";
 import { getPlatformFromUrl } from "../utils/platform";
@@ -1022,11 +1023,12 @@ export default function Detail() {
               )}
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-                <div className="lg:col-span-5 relative w-full aspect-square bg-slate-50 rounded-2xl overflow-hidden border border-slate-100 flex items-center justify-center p-6 group">
-                  <img
-                    src={product.imageURL || "https://via.placeholder.com/400"}
-                    alt={product.productName || t("Product")}
-                    className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500 ease-out"
+                <div className="lg:col-span-5 min-w-0">
+                  <ProductGallery
+                    name={product.productName}
+                    mainImage={product.imageURL}
+                    images={product.imageUrls ?? []}
+                    highlights={product.highlights ?? []}
                   />
                 </div>
 
