@@ -1,11 +1,11 @@
 import i18n from "../i18n";
 
 /**
- * Giá mục tiêu nhập trong popup "Set Target Price" (trang Products, EventDetail).
- * Không bắt buộc: để trống → theo dõi bình thường, chỉ không có cảnh báo giá (BE nhận targetPrice = null).
+ * Target price entered in the "Set Target Price" popup (Products, EventDetail pages).
+ * Optional: left empty → tracked normally, just without price alerts (the BE receives targetPrice = null).
  */
 
-/** Dùng cho inputValidator của SweetAlert: trả câu lỗi, hoặc undefined nếu hợp lệ. */
+/** For SweetAlert's inputValidator: returns the error message, or undefined when valid. */
 export const validateTargetPrice = (value) => {
   const text = (value ?? "").trim();
   if (text === "") return undefined;
@@ -16,7 +16,7 @@ export const validateTargetPrice = (value) => {
   return undefined;
 };
 
-/** Chuỗi đã qua validateTargetPrice → số, hoặc null khi để trống. */
+/** String already validated by validateTargetPrice → number, or null when empty. */
 export const parseTargetPrice = (value) => {
   const text = (value ?? "").trim();
   return text === "" ? null : Number(text);

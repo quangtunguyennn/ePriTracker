@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { getLocale } from "../i18n";
 
-// Nhãn "Out of stock": sản phẩm vẫn được theo dõi, giá hiển thị là giá gần nhất trước khi hết hàng
+// "Out of stock" badge: the product is still tracked, the price shown is the last one before it went out of stock
 const formatSince = (date) =>
   new Date(date).toLocaleDateString(getLocale(), { month: "short", day: "numeric", year: "numeric" });
 
 /**
- * @param compact Thẻ nhỏ (danh sách sản phẩm): chỉ hiện "Out of stock", ngày hết hàng nằm trong tooltip.
+ * @param compact Small card (product list): only shows "Out of stock", the out-of-stock date is in the tooltip.
  */
 export default function StockBadge({ isInStock, outOfStockSince, compact = false, className = "" }) {
   const { t } = useTranslation();

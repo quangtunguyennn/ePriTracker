@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { getLocale } from "../i18n";
 
-// Nhãn "No longer available": sàn đã gỡ sản phẩm, hệ thống ngưng cập nhật giá (giá hiển thị là giá cuối cùng)
+// "No longer available" badge: the platform removed the product, price updates stopped (the price shown is the last one)
 const formatDate = (date) =>
   new Date(date).toLocaleDateString(getLocale(), { month: "short", day: "numeric", year: "numeric" });
 
 /**
- * @param compact Thẻ nhỏ (danh sách sản phẩm): chỉ hiện chữ, ngày gỡ nằm trong tooltip.
+ * @param compact Small card (product list): text only, the removal date is in the tooltip.
  */
 export default function DelistedBadge({ isDelisted, delistedAt, compact = false, className = "" }) {
   const { t } = useTranslation();

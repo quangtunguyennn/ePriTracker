@@ -8,11 +8,11 @@ const TABS = [
   { id: 'auto', label: 'Auto-published platforms' },
 ];
 
-// Tab "Event Management": Tiki do Admin duyệt (như cũ) + sàn tự đăng sự kiện
+// "Event Management" tab: Tiki reviewed by the Admin (as before) + auto-publishing platforms
 export default function EventsPanel() {
   const { t } = useTranslation();
   const [tab, setTab] = useState('tiki');
-  const [autoOpened, setAutoOpened] = useState(false); // chỉ tải sự kiện tự đăng khi mở tab lần đầu
+  const [autoOpened, setAutoOpened] = useState(false); // only load auto-published events the first time the tab opens
 
   const select = (id) => {
     setTab(id);
@@ -34,7 +34,7 @@ export default function EventsPanel() {
         ))}
       </div>
 
-      {/* Cả hai giữ trong cây (chỉ ẩn) để không mất danh sách khi chuyển qua lại */}
+      {/* Both stay in the tree (only hidden) so the lists are not lost when switching */}
       <div className={tab === 'tiki' ? '' : 'hidden'}><TikiEventsPanel /></div>
       {autoOpened && <div className={tab === 'auto' ? '' : 'hidden'}><AutoEventsPanel /></div>}
     </div>

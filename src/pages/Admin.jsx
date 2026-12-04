@@ -31,8 +31,8 @@ export default function Admin() {
 
   const current = MENU_ITEMS.find(m => m.id === activeMenu);
 
-  // label / subtitle là câu tiếng Anh (khoá dịch) – dịch lúc hiển thị bằng t(...)
-  // Đăng xuất: xoá phiên trong localStorage (giống nút Logout ở trang người dùng) rồi về trang đăng nhập
+  // label / subtitle are English sentences (translation keys) – translated at render time with t(...)
+  // Sign out: clear the session in localStorage (like the Logout button on user pages) and go to the sign-in page
   const handleLogout = async () => {
     if (!await confirmAdminAction({ title: t('Log out'), message: t('Log out of the admin panel?'), confirmLabel: t('Log out') })) return;
     clearAuth();
@@ -98,7 +98,7 @@ export default function Admin() {
           {activeMenu === 'blog' && <BlogPanel />}
           {activeMenu === 'users' && <UsersPanel />}
 
-          {/* Giữ panel sự kiện trong cây (chỉ ẩn) để danh sách đã quét không mất khi chuyển tab */}
+          {/* Keep the events panel in the tree (only hidden) so scanned lists are not lost when switching tabs */}
           <div className={activeMenu === 'events' ? '' : 'hidden'}>
             <EventsPanel />
           </div>

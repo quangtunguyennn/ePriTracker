@@ -9,7 +9,7 @@ import PlatformBadge from "../components/PlatformBadge";
 import Pagination from "../components/Pagination";
 import usePagedResults from "../hooks/usePagedResults";
 import { getEventEndLabel } from "../utils/eventTime";
-import { parseTargetPrice, validateTargetPrice } from "../utils/targetPrice";
+import { askTargetPrice } from "../utils/targetPricePrompt";
 import { addProduct } from "../api/productApi";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -21,19 +21,18 @@ import {
   faTag,
 } from "@fortawesome/free-solid-svg-icons";
 import toast, { Toaster } from "react-hot-toast";
-import Swal from "sweetalert2";
 
 const INITIAL_FILTERS = { search: "" };
 
-// Kiểu popup đặt giá mục tiêu
+// This page's target price popup look (slate palette, rounder corners) on top of the shared popup
 const POPUP_CLASSES = {
-  container: "!font-inter",
   popup: "!rounded-3xl !shadow-2xl !border !border-slate-100 !p-8 !bg-white !max-w-lg !w-full",
   title: "!text-3xl !font-bold !font-inter !text-slate-900 !p-0 !m-0 !mt-2",
   htmlContainer: "!text-base !font-inter !text-slate-500 !mt-3 !mb-6 !p-0",
   actions: "!flex !w-full !gap-4 !justify-center !mt-0 !p-0",
   confirmButton: "!bg-[#2E7DFF] !font-inter !cursor-pointer hover:!bg-[#0D2D5B] !text-white !font-bold !rounded-xl !px-8 !py-3 !transition-all !shadow-sm",
   cancelButton: "!bg-white !font-inter !font-bold !cursor-pointer hover:!bg-slate-50 !text-slate-700 !rounded-xl !px-8 !py-3 !border !border-slate-200 !transition-all !shadow-sm",
+  input: "!border !border-slate-300 !rounded-2xl !px-4 !py-3 !text-lg !text-center !w-[85%] !mx-auto !block !mb-6 focus:!outline-none focus:!ring-2 focus:!ring-orange-500/20 focus:!border-orange-500",
 };
 
 export default function EventDetail() {
@@ -53,7 +52,7 @@ function EventDetailContent({ eventId }) {
     usePagedResults(fetchProducts, INITIAL_FILTERS, { retryUnavailable: true });
   const products = data?.items ?? [];
 
-  // State quản lý hiệu ứng loading cho nút Track của từng sản phẩm
+  // Loading state for each product's Track button
   const [trackingId, setTrackingId] = useState(null);
 
   useEffect(() => {
@@ -76,7 +75,7 @@ function EventDetailContent({ eventId }) {
 
   const endLabel = getEventEndLabel(event);
 
-  // Xử lý khi bấm nút Track Deal với Popup nhập Target Price
+  // Track Deal button handler with the target price popup
   const handleTrackProduct = async (productLink, productId) => {
     if (!isLoggedIn()) {
       navigate(withRedirect("/login", location.pathname + location.search));
@@ -88,44 +87,14 @@ function EventDetailContent({ eventId }) {
       return;
     }
 
-    // Popup nhập Target Price chuẩn UI/UX (Đã căn giữa ô input và bỏ nút tăng giảm)
-    const { value: targetPriceInput, isConfirmed } = await Swal.fire({
-      title: t("Set Target Price"),
-      text: t("Get alerted when the price drops to this level. Optional – leave blank to just track."),
-      input: "text",
-      inputAttributes: {
-        inputmode: "numeric",
-        pattern: "[0-9]*"
-      },
-      inputPlaceholder: t("e.g. 22000000"),
-      icon: "question",
-      iconColor: "#2E7DFF",
-      showCancelButton: true,
-      confirmButtonText: t("Confirm"),
-      cancelButtonText: t("Cancel"),
-      buttonsStyling: false,
-      reverseButtons: true,
-      focusCancel: true,
-      backdrop: `
-        rgba(0, 0, 0, 0.4)
-        backdrop-filter
-        backdrop-blur-sm
-      `,
-      customClass: {
-        ...POPUP_CLASSES,
-        validationMessage: "!text-center",
-        input: "!border !border-slate-300 !rounded-2xl !px-4 !py-3 !text-lg !text-center !w-[85%] !mx-auto !block !mb-6 focus:!outline-none focus:!ring-2 focus:!ring-orange-500/20 focus:!border-orange-500",
-      },
-      inputValidator: validateTargetPrice,
-    });
-
-    if (!isConfirmed) return;
+    const choice = await askTargetPrice(POPUP_CLASSES);
+    if (!choice) return;
 
     setTrackingId(productId);
     const toastId = toast.loading(t("Adding product to your tracking list..."));
 
     try {
-      await addProduct(productLink.trim(), parseTargetPrice(targetPriceInput));
+      await addProduct(productLink.trim(), choice.targetPrice);
 
       toast.success(t("Product tracked successfully!"), { id: toastId });
     } catch (error) {
@@ -295,7 +264,7 @@ function EventDetailContent({ eventId }) {
                       {item.productName}
                     </h3>
 
-                    {/* Ghi chú của sàn, vd flash sale CellphoneS: "Đã bán 1/10 suất" */}
+                    {/* Platform note, e.g. CellphoneS flash sale: "Đã bán 1/10 suất" */}
                     {item.desc && (
                       <p className="text-xs font-semibold text-red-600 font-questrial mb-2">
                         {item.desc}

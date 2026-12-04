@@ -46,7 +46,7 @@ import {
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const RANGES = [7, 30, 90];
-const MAX_POINTS = 400; // nhiều hơn thì gộp theo ngày để biểu đồ mượt
+const MAX_POINTS = 400; // more points than this → grouped per day so the chart stays smooth
 const BRAND_BLUE = "#2E7DFF";
 const GREEN = "#059669";
 
@@ -71,7 +71,7 @@ const longDate = (t) =>
     minute: "2-digit",
   });
 
-// Trục Y "đẹp": bước tròn (1/2/2.5/5 × 10^n) và luôn có đệm — giá phẳng vẫn nằm giữa biểu đồ
+// "Nice" Y axis: round steps (1/2/2.5/5 × 10^n) with padding – a flat price still sits in the middle of the chart
 function niceAxis(lo, hi) {
   const span = Math.max(hi - lo, hi * 0.04);
   const mid = (hi + lo) / 2;
@@ -97,7 +97,7 @@ function buildChartModel(data, days) {
   const last = raw[raw.length - 1];
   const now = Date.now();
   const end = Math.max(now, last.t);
-  const start = end - days * DAY; // trục X luôn phủ đúng khoảng người dùng chọn
+  const start = end - days * DAY; // the X axis always covers exactly the range the user picked
 
   const current = data.currentPrice > 0 ? data.currentPrice : last.price;
   let low = data.lowestPrice > 0 ? data.lowestPrice : Math.min(...raw.map((p) => p.price));
@@ -105,20 +105,20 @@ function buildChartModel(data, days) {
   low = Math.min(low, current);
   high = Math.max(high, current);
 
-  // Lần gần nhất giá chạm đáy / đỉnh (để ghi ngày)
+  // Latest time the price hit the low / high (to show the date)
   const lastTimeAt = (price) => {
     for (let i = raw.length - 1; i >= 0; i--) if (raw[i].price === price) return raw[i].t;
     return null;
   };
 
-  // Chuỗi vẽ: quá nhiều điểm (crawl theo giờ) thì lấy giá cuối cùng của mỗi ngày
+  // Series to draw: too many points (hourly crawls) → take the last price of each day
   let series = raw;
   if (series.length > MAX_POINTS) {
     const byDay = new Map();
     for (const p of series) byDay.set(new Date(p.t).toDateString(), p);
     series = [...byDay.values()];
   }
-  // Giá vẫn còn hiệu lực đến bây giờ -> kéo đường tới mép phải
+  // The price is still valid now -> extend the line to the right edge
   const lastS = series[series.length - 1];
   if (end - lastS.t > 6 * HOUR) series = [...series, { t: end, price: current, isNow: true }];
 
@@ -143,7 +143,7 @@ function buildChartModel(data, days) {
     yTicks,
     xTicks,
     markers: raw.length <= 40 ? raw.filter((p) => p.t >= start) : [],
-    startedLate: first.t - start > DAY, // lịch sử ngắn hơn khoảng đang chọn
+    startedLate: first.t - start > DAY, // history shorter than the selected range
   };
 }
 
@@ -197,7 +197,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-  // Dùng khoảng ngày của dữ liệu ĐÃ tải (không phải nút vừa bấm) để biểu đồ không "nhảy" khi đang chờ
+  // Use the range of the data ALREADY loaded (not the button just clicked) so the chart does not "jump" while waiting
   const model = useMemo(() => buildChartModel(data, loadedDays), [data, loadedDays]);
   const refreshing = loading && !!model;
 
@@ -249,7 +249,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
     </section>
   );
 
-  /* ---- lần tải đầu: skeleton đúng bố cục ---- */
+  /* ---- first load: skeleton with the real layout ---- */
   if (loading && !model) {
     return (
       <div
@@ -271,7 +271,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
     );
   }
 
-  /* ---- lỗi ---- */
+  /* ---- error ---- */
   if (error) {
     return shell(
       <div className="bg-red-50 border border-red-100 rounded-2xl text-center py-12 px-4">
@@ -287,7 +287,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
     );
   }
 
-  /* ---- chưa có điểm giá nào ---- */
+  /* ---- no price points yet ---- */
   if (!model) {
     return shell(
       <div className="bg-slate-50 rounded-2xl text-center py-14 px-4 border border-slate-100 border-dashed">
@@ -307,7 +307,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
   const aboveLow = low > 0 ? ((current - low) / low) * 100 : 0;
   const delta = current - first.price;
   const pct = first.price > 0 ? (delta / first.price) * 100 : 0;
-  const changeTone = delta < 0 ? "good" : delta > 0 ? "bad" : "neutral"; // giá giảm = tốt cho người mua
+  const changeTone = delta < 0 ? "good" : delta > 0 ? "bad" : "neutral"; // a price drop is good for the buyer
   const ChangeIcon = delta < 0 ? TrendingDown : delta > 0 ? TrendingUp : Minus;
 
   const insight = flat
@@ -416,7 +416,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
               cursor={{ stroke: BRAND_BLUE, strokeWidth: 1, strokeDasharray: "4 4" }}
             />
 
-            {/* Đáy kỳ (không vẽ khi giá phẳng vì sẽ trùng với đường giá) */}
+            {/* Period low (not drawn when the price is flat because it would overlap the price line) */}
             {!flat && (
               <ReferenceLine
                 y={low}
@@ -433,7 +433,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
               />
             )}
 
-            {/* Giá đổi theo bậc nên dùng stepAfter: không "nội suy" ra mức giá chưa từng tồn tại */}
+            {/* Prices change in steps, so use stepAfter: never "interpolate" a price that never existed */}
             <Area
               type="stepAfter"
               dataKey="price"
@@ -445,7 +445,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
               isAnimationActive={!reducedMotion}
             />
 
-            {/* Chấm cho từng lần ghi nhận giá thật (không vẽ cho điểm "now" giả) */}
+            {/* Dots for each real price record (not for the synthetic "now" point) */}
             {markers.map((p) => (
               <ReferenceDot
                 key={p.t}
@@ -487,7 +487,7 @@ function PriceHistorySection({ data, loading, error, days, loadedDays, onChangeD
 /* =====================================================================
  *  VIDEO REVIEWS — helpers & component
  * ===================================================================== */
-// Tiêu đề từ YouTube có thể chứa "&amp;", "&#39;" — React sẽ in nguyên chữ nếu không giải mã
+// YouTube titles may contain "&amp;", "&#39;" – React prints them literally unless decoded
 const decodeEntities = (s = "") =>
   new DOMParser().parseFromString(s, "text/html").documentElement.textContent ?? s;
 
@@ -524,7 +524,7 @@ function VideoReviewsSection({ videos, loading, error, productName, onRetry }) {
 
   const select = (index) => {
     setActive(index);
-    setPlaying(true); // chọn video trong danh sách = muốn xem ngay
+    setPlaying(true); // picking a video from the list = wanting to watch it now
   };
 
   return (
@@ -609,7 +609,7 @@ function VideoReviewsSection({ videos, loading, error, productName, onRetry }) {
                   allowFullScreen
                 />
               ) : (
-                // Chỉ nạp iframe khi bấm play: trang nhẹ và nhanh hơn nhiều so với nhúng sẵn nhiều video
+                // Only load the iframe when play is clicked: the page is much lighter and faster than embedding many videos up front
                 <button
                   type="button"
                   onClick={() => setPlaying(true)}
@@ -741,7 +741,7 @@ export default function Detail() {
   const [priceHistory, setPriceHistory] = useState(null);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyDays, setHistoryDays] = useState(30);
-  const [loadedDays, setLoadedDays] = useState(30); // khoảng ngày của dữ liệu đang hiển thị
+  const [loadedDays, setLoadedDays] = useState(30); // date range of the data currently shown
   const [errorHistory, setErrorHistory] = useState(null);
   const [historyReload, setHistoryReload] = useState(0);
 
@@ -756,7 +756,7 @@ export default function Detail() {
   const [errorVideos, setErrorVideos] = useState(null);
   const [videosReload, setVideosReload] = useState(0);
 
-  // State quản lý loading của đúng item đang bấm Track
+  // Loading state of the item whose Track button was clicked
   const [trackingId, setTrackingId] = useState(null);
 
   // Instant scroll to top on mount
@@ -801,9 +801,9 @@ export default function Detail() {
   // Fetch Price History
   useEffect(() => {
     if (!id) return;
-    let ignore = false; // bỏ response cũ khi đổi khoảng ngày / đổi sản phẩm liên tục
+    let ignore = false; // ignore stale responses when switching ranges / products quickly
 
-    // Sang sản phẩm khác thì bỏ dữ liệu của sản phẩm trước; đổi khoảng ngày thì giữ lại để không giật layout
+    // Switching product drops the previous product's data; switching range keeps it so the layout does not jump
     setPriceHistory((prev) =>
       prev && String(prev.productId).toLowerCase() === String(id).toLowerCase() ? prev : null,
     );
@@ -858,7 +858,7 @@ export default function Detail() {
     };
   }, [id, videosReload]);
 
-  // Giá 0 = sàn chưa có giá (sản phẩm ngừng bán / hết hàng lúc thêm)
+  // Price 0 = the platform has no price yet (discontinued / out of stock when added)
   const formatPrice = (price) =>
     price > 0 ? `${price.toLocaleString("vi-VN")} ₫` : t("No price yet");
 
@@ -874,7 +874,7 @@ export default function Detail() {
     });
   };
 
-  // Xử lý khi bấm nút Track
+  // Track button handler
   const handleTrackProduct = async (suggestion, itemIdentifier) => {
     if (!suggestion.productLink) {
       toast.error(t("This product can't be tracked right now. Please try again later."), {
@@ -883,7 +883,7 @@ export default function Detail() {
       return;
     }
 
-    // Hỏi giá mục tiêu như khi thêm sản phẩm ở trang Products; bấm Cancel thì không theo dõi
+    // Ask for a target price like when adding a product on the Products page; Cancel = do not track
     const choice = await askTargetPrice();
     if (!choice) return;
 
@@ -1000,7 +1000,7 @@ export default function Detail() {
                 </div>
               </div>
 
-              {/* Sàn đã gỡ sản phẩm: ngưng cập nhật giá – gợi ý tìm sản phẩm thay thế (có thể là cùng sản phẩm với link mới) */}
+              {/* The platform removed the product: price updates stopped – suggest finding a replacement (maybe the same product with a new link) */}
               {product.isDelisted && (
                 <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5">
                   <div className="text-sm text-slate-600 font-syne">
@@ -1046,7 +1046,7 @@ export default function Detail() {
                           {formatPrice(product.initialPrice)}
                         </span>
 
-                        {/* Giá mục tiêu của chính người đang xem (bảng Item) */}
+                        {/* Target price of the current viewer (Item table) */}
                         <span className="text-[11px] text-gray-800 uppercase font-bold tracking-wider mt-4 mb-1.5 block">
                           {t("Target Price")}
                         </span>
@@ -1069,7 +1069,7 @@ export default function Detail() {
                         )}
                       </div>
 
-                      {/* "> 0" thay vì "&&": giá 0 (sàn chưa có giá) không còn in ra số "0" lạc chỗ */}
+                      {/* "> 0" instead of "&&": a price of 0 (no price yet) no longer prints a stray "0" */}
                       {product.latestPrice > 0 && (
                         <div className="min-w-0 sm:text-right">
                           <span className="text-[11px] text-orange-600 uppercase font-bold tracking-wider mb-1.5 block">
@@ -1273,7 +1273,7 @@ export default function Detail() {
                     )}
 
                     <div className="relative aspect-[4/3] w-full bg-slate-50 rounded-2xl mb-5 p-4 overflow-hidden">
-                      {/* Gợi ý có thể đến từ sàn khác với sản phẩm gốc */}
+                      {/* Suggestions may come from a different platform than the original product */}
                       <PlatformBadge
                         platform={item.platform || getPlatformFromUrl(item.productLink)}
                         className="absolute top-3 right-3 z-10"

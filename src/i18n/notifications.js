@@ -1,5 +1,5 @@
-// Dựng câu thông báo theo ngôn ngữ từ dữ liệu (type + data) do backend lưu – thông báo cũ cũng tự đổi ngôn ngữ.
-// Thêm ngôn ngữ: thêm một khối vào MESSAGES. Thêm loại thông báo: thêm khoá trùng với NotificationTypes ở backend.
+// Builds notification sentences in the current language from the data (type + data) stored by the backend – old notifications switch language too.
+// New language: add a block to MESSAGES. New notification type: add a key matching NotificationTypes in the backend.
 
 import { DEFAULT_LANGUAGE, getLanguage } from "./index";
 
@@ -31,14 +31,14 @@ const MESSAGES = {
   },
 };
 
-/** { title, body } cho một thông báo; loại lạ / thiếu dữ liệu → dùng câu tiếng Anh backend lưu sẵn. */
+/** { title, body } for a notification; unknown type / missing data → the English sentence stored by the backend. */
 export function formatNotification(notification, lang = getLanguage()) {
   const build = (MESSAGES[lang] ?? MESSAGES[DEFAULT_LANGUAGE])[notification.type];
   if (build && notification.data) {
     try {
       return build(notification.data, lang);
     } catch {
-      // dữ liệu không đúng dạng → rơi xuống câu dự phòng
+      // malformed data → falls back to the stored sentence
     }
   }
   return { title: notification.title, body: notification.content };
@@ -49,7 +49,7 @@ const UI = {
   vi: { title: "Thông báo", markAll: "Đánh dấu đã đọc tất cả", empty: "Không có thông báo mới", emptyHint: "Cảnh báo giá và cập nhật sản phẩm sẽ hiện ở đây.", loadMore: "Xem cũ hơn", untracked: "Bạn không còn theo dõi sản phẩm này.", open: "Thông báo", unread: "chưa đọc" },
 };
 
-/** Chữ của khung chuông (tiêu đề, nút…) theo ngôn ngữ. */
+/** Bell panel labels (title, buttons…) per language. */
 export const notificationUi = (lang = getLanguage()) => UI[lang] ?? UI[DEFAULT_LANGUAGE];
 
 /** "5 minutes ago" / "5 phút trước". */

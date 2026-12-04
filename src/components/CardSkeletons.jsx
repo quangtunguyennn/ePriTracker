@@ -1,4 +1,4 @@
-// Khung xương khi đang tải – đúng hình thẻ thật để trang không nhảy bố cục khi dữ liệu về (.skeleton trong index.css)
+// Loading skeletons – shaped like the real cards so the layout does not jump when data arrives (.skeleton in index.css)
 
 export function ProductCardSkeleton() {
   return (
@@ -33,7 +33,7 @@ export function EventCardSkeleton() {
   );
 }
 
-/** Lưới khung xương + chữ ẩn cho trình đọc màn hình. */
+/** Skeleton grid + hidden text for screen readers. */
 export function SkeletonGrid({ count, className, label, Card }) {
   return (
     <div className={className} role="status" aria-live="polite">

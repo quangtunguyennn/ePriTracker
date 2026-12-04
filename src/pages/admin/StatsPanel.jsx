@@ -9,13 +9,13 @@ import { useTranslation } from 'react-i18next';
 
 // Brand colors distinguish chart series; labels and axes use the navy/neutral palette.
 const INK = { primary: '#0D2D5B', secondary: '#294A6E', muted: '#647B94', grid: '#DCE6F0', axis: '#AFC0D0' };
-// name là câu tiếng Anh (khoá dịch) – dịch lúc hiển thị bằng t(s.name)
+// name is an English sentence (translation key) – translated at render time with t(s.name)
 const SERIES = [
   { key: 'newProducts', name: 'New products', color: '#00B4E6' },
   { key: 'newUsers', name: 'New users', color: '#2E7DFF' },
   { key: 'notifications', name: 'Price alerts', color: '#0D2D5B' },
 ];
-const BAR = '#2E7DFF'; // xếp hạng theo sàn: một màu (độ lớn), tên sàn đã có nhãn riêng
+const BAR = '#2E7DFF'; // per-platform ranking: one colour (magnitude), platform names have their own labels
 
 const CARD = 'bg-white rounded-xl border border-slate-200';
 
@@ -71,7 +71,7 @@ export default function StatsPanel() {
         </button>
       </div>
 
-      {/* KPI row – stat tile: nhãn, giá trị, thay đổi 7 ngày, sparkline 30 ngày (xám, điểm cuối màu nhấn) */}
+      {/* KPI row – stat tiles: label, value, 7-day change, 30-day sparkline (grey, last point accented) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatTile icon={Users} label={t("Users")} value={stats.totalUsers}
           delta={stats.newUsersLast7Days} deltaLabel={t("new in 7 days")} trend={daily.map(d => d.newUsers)} />
@@ -85,7 +85,7 @@ export default function StatsPanel() {
           warn={stats.outOfStockProducts > 0} />
       </div>
 
-      {/* Bento: biểu đồ hoạt động chiếm 2 cột, xếp hạng theo sàn 1 cột */}
+      {/* Bento: the activity chart spans 2 columns, the platform ranking 1 column */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <ActivityCard daily={daily} />
         <PlatformCard platforms={stats.productsByPlatform} total={stats.trackedProducts} />
@@ -151,7 +151,7 @@ function StatTile({ icon: Icon, label, value, valueSuffix, delta, deltaLabel, tr
   );
 }
 
-// 30 điểm, nét xám (de-emphasis), điểm cuối màu nhấn – chỉ để thấy xu hướng, không có trục
+// 30 points, grey line (de-emphasis), last point accented – trend only, no axes
 function Sparkline({ values }) {
   if (!values?.length) return null;
   const w = 96, h = 32, max = Math.max(1, ...values);
@@ -167,14 +167,14 @@ function Sparkline({ values }) {
   );
 }
 
-// ===== Hoạt động 30 ngày: 3 đường, một trục (cùng đơn vị "số lượng/ngày"), crosshair + tooltip, chú thích, xem bảng =====
+// ===== 30-day activity: 3 lines, one axis (same unit "count/day"), crosshair + tooltip, legend, table view =====
 
 const RANGES = [7, 14, 30];
 
 function ActivityCard({ daily: allDays }) {
   const { t } = useTranslation();
   const [showTable, setShowTable] = useState(false);
-  const [range, setRange] = useState(14); // mặc định 14 ngày: một ngày nhập hàng loạt cũ không đè bẹp hoạt động gần đây
+  const [range, setRange] = useState(14); // default 14 days: one old bulk-import day does not flatten recent activity
   const daily = allDays.slice(-range);
   const totals = SERIES.map(s => ({ ...s, total: daily.reduce((sum, d) => sum + d[s.key], 0) }));
 
@@ -200,7 +200,7 @@ function ActivityCard({ daily: allDays }) {
         </div>
       </div>
 
-      {/* Chú thích: luôn có với ≥ 2 chuỗi; kèm tổng 30 ngày – chữ màu chữ, màu chuỗi chỉ ở vạch kế bên */}
+      {/* Legend: always shown for ≥ 2 series, with 30-day totals – text in the text colour, series colour only on the swatch */}
       <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
         {totals.map(s => (
           <li key={s.key} className="flex items-center gap-2 text-sm text-slate-600">
@@ -250,7 +250,7 @@ function ActivityCard({ daily: allDays }) {
   );
 }
 
-// Một tooltip cho mọi chuỗi; giá trị đậm đứng trước, tên chuỗi phụ; khoá bằng vạch màu ngắn
+// One tooltip for all series; bold value first, series name secondary; keyed by a short colour swatch
 function ActivityTooltip({ active, payload, label }) {
   const { t } = useTranslation();
   if (!active || !payload?.length) return null;
@@ -271,7 +271,7 @@ function ActivityTooltip({ active, payload, label }) {
   );
 }
 
-// ===== Sàn: thanh ngang xếp hạng (thay biểu đồ tròn) – một màu, lớn nhất trước, tên + số + % mỗi dòng =====
+// ===== Platforms: horizontal ranking bars (instead of a pie chart) – one colour, largest first, name + count + % per row =====
 
 function PlatformCard({ platforms, total }) {
   const { t } = useTranslation();
@@ -309,7 +309,7 @@ function PlatformCard({ platforms, total }) {
   );
 }
 
-// ===== Danh sách sản phẩm (dạng bảng gọn, có thứ hạng) =====
+// ===== Product list (compact ranked table) =====
 
 const LIST_PREVIEW = 5;
 

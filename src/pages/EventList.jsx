@@ -15,9 +15,9 @@ import { useTranslation } from "react-i18next";
 
 const INITIAL_FILTERS = { search: "" };
 
-// Ảnh đại diện sự kiện:
-// - Có ≥ 2 ảnh sản phẩm (sự kiện CellphoneS không có banner riêng) → ghép lưới 2×2
-// - Banner Tiki / GearVN là ảnh ngang → phủ kín khung; ảnh sản phẩm vuông → không cắt
+// Event cover image:
+// - ≥ 2 product images (CellphoneS events have no banner of their own) → 2×2 grid
+// - Tiki / GearVN banners are landscape → cover the frame; square product images → not cropped
 const BANNER_PLATFORMS = ["Tiki", "GearVN"];
 
 function EventCover({ event, platform }) {

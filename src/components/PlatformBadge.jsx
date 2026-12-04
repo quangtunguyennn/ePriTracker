@@ -1,4 +1,4 @@
-// Nhãn tên sàn TMĐT (Tiki, CellphoneS...) – không hiện gì nếu không biết sàn
+// E-commerce platform badge (Tiki, CellphoneS...) – renders nothing when the platform is unknown
 const PLATFORMS = {
   Tiki: { style: "bg-sky-50 text-sky-700 border-sky-200", logo: "/tiki-logo.jpg" },
   CellphoneS: { style: "bg-rose-50 text-rose-700 border-rose-200", logo: "/cellphones-logo.jpg", crop: true },

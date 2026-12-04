@@ -25,7 +25,7 @@ export const verifyGoogle = (challengeId, code) =>
 export const resendGoogle = (challengeId) =>
   api.post("/api/auth/google/resend", { challengeId }, publicRequest).then((res) => res.data);
 
-/** Thông tin user hiện tại. Tự xử lý 401 (token hết hạn) thay vì bị chuyển trang. */
+/** Current user info. Handles 401 (expired token) itself instead of redirecting. */
 export const getMe = (options = {}) =>
   api.get("/api/auth/me", { ...options, skipAuthRedirect: true }).then((res) => res.data);
 

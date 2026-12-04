@@ -6,14 +6,14 @@ import { LoadingRow, PANEL, Pill } from './ui';
 import { useTranslation } from 'react-i18next';
 import { confirmAdminAction, showAdminNotice } from './dialog';
 
-// Sự kiện Tiki: Admin xem trước / đăng / gỡ / xoá (chuyển nguyên từ Admin.jsx, không đổi hành vi)
+// Tiki events: the Admin previews / publishes / unpublishes / deletes (moved as is from Admin.jsx, behaviour unchanged)
 export default function TikiEventsPanel() {
   const { t } = useTranslation();
   const [isCrawling, setIsCrawling] = useState(false);
 
   const [previewEvents, setPreviewEvents] = useState([]);
 
-  // Lỗi có response từ server → hiện message backend trả về; không có response → mất kết nối
+  // Error with a server response → show the backend message; no response → connection lost
   const handleCrawlEvents = async () => {
     setIsCrawling(true);
     try {
@@ -32,10 +32,10 @@ export default function TikiEventsPanel() {
 
   const handlePostEvent = async (tikiEvent) => {
     try {
-      // BE cào thử ngay sau khi đăng và báo số sản phẩm (0 = trang mã giảm giá / chưa mở bán → người dùng mở ra sẽ trống)
+      // The BE scrapes right after publishing and reports the product count (0 = coupon page / sale not open → users will see it empty)
       const result = await postEvent(tikiEvent);
       await showAdminNotice(result?.productCount === 0 ? result.message : (result?.message ?? t('Event published successfully!')), result?.productCount === 0 ? 'warning' : 'success');
-      // GỌI LẠI HÀM CRAWL ĐỂ LẤY EVENT ID MỚI NHẤT
+      // Re-run the crawl to get the latest event ID
       handleCrawlEvents();
     } catch (error) {
       console.error(error);
@@ -46,7 +46,7 @@ export default function TikiEventsPanel() {
   const handleTogglePublish = async (eventId) => {
     try {
       await togglePublishEvent(eventId);
-      // CẬP NHẬT TRỰC TIẾP TRÊN RAM, KHÔNG CẦN TẢI LẠI TOÀN BỘ (SIÊU MƯỢT)
+      // Update the list in memory, no full reload needed
       setPreviewEvents(prev => prev.map(evt =>
         evt.eventId === eventId ? { ...evt, isPublished: !evt.isPublished } : evt
       ));
@@ -56,7 +56,7 @@ export default function TikiEventsPanel() {
   };
 
   const handleDeleteEvent = async (eventId) => {
-    // 1. Hiển thị cảnh báo để tránh Admin ấn nhầm
+    // 1. Confirm first so the Admin does not delete by mistake
     const isConfirm = await confirmAdminAction({
       title: t('Delete'),
       message: t("This event has ended on Tiki. Are you sure you want to delete it from the system?"),
@@ -66,9 +66,9 @@ export default function TikiEventsPanel() {
     if (!isConfirm) return;
 
     try {
-      // 2. Gọi API Xóa
+      // 2. Call the delete API
       await deleteEvent(eventId);
-      // 3. Xóa thành công → gọi lại hàm Fetch Events để làm mới danh sách (hiệu ứng bốc hơi)
+      // 3. Deleted → fetch the events again to refresh the list
       handleCrawlEvents();
     } catch (error) {
       console.error(error);
@@ -136,7 +136,7 @@ export default function TikiEventsPanel() {
                         : !isSavedInDb ? <Pill tone="info">{t("Pending review")}</Pill>
                         : isPublished ? <Pill tone="good">{t("Live")}</Pill>
                         : <Pill tone="bad">{t("Hidden")}</Pill>}
-                      {/* Số sản phẩm cào được gần nhất (null = chưa cào) – 0 thì người dùng mở sự kiện sẽ thấy trống */}
+                      {/* Latest scraped product count (null = not scraped yet) – 0 means users opening the event will see it empty */}
                       {!isExpired && evt.liveProductCount === 0 && (
                         <span className="mt-2 block text-xs font-medium text-amber-800" title={t("This page has no products right now (coupon page or the sale has not started)")}>
                           {t("No products")}

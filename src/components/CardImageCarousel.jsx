@@ -9,10 +9,10 @@ const MAX_THUMBS = 5;
 const SWIPE_PX = 40;
 
 /**
- * Ảnh trong thẻ sản phẩm (trang danh sách): một ảnh lớn + hàng ảnh nhỏ bên dưới (tối đa 5 ô, ô cuối "+N" khi nhiều hơn).
- * Rê chuột / chạm ảnh nhỏ → đổi ảnh lớn; bấm ảnh lớn → trang chi tiết; vuốt ảnh lớn trên điện thoại để đổi ảnh.
- * children = lớp phủ trên ảnh lớn (nhãn trạng thái, nút thao tác nhanh).
- * Hàng ảnh nhỏ luôn giữ chiều cao (kể cả khi chỉ có 1 ảnh) để tên/giá các thẻ cùng hàng thẳng nhau.
+ * Image area of a product card (list page): one large image + a row of thumbnails below (at most 5 tiles, the last one "+N" when there are more).
+ * Hover / tap a thumbnail → change the large image; click the large image → detail page; swipe the large image on phones to change it.
+ * children = overlays on the large image (status badges, quick action buttons).
+ * The thumbnail row always keeps its height (even with a single image) so names/prices of cards in the same row line up.
  */
 export default function CardImageCarousel({ images = [], fallback, alt, to, className = "", imgClassName = "", children }) {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export default function CardImageCarousel({ images = [], fallback, alt, to, clas
   const showImage = current && !failed.has(current);
   const markFailed = (url) => setFailed((prev) => (prev.has(url) ? prev : new Set(prev).add(url)));
 
-  // Ô ảnh nhỏ: quá 5 ảnh thì 4 ảnh đầu + ô "+N" (mở ảnh thứ 5, xem tiếp bằng nút ‹ › hoặc vuốt)
+  // Thumbnail tiles: more than 5 images → the first 4 + a "+N" tile (opens image 5, browse further with ‹ › or swipe)
   const overflow = count > MAX_THUMBS;
   const thumbs = overflow ? photos.slice(0, MAX_THUMBS - 1) : photos;
   const moreIndex = MAX_THUMBS - 1;
@@ -58,7 +58,7 @@ export default function CardImageCarousel({ images = [], fallback, alt, to, clas
   const onClickCapture = (e) => {
     if (swipe.current.moved) {
       swipe.current.moved = false;
-      e.preventDefault(); // vừa vuốt đổi ảnh → không mở trang chi tiết
+      e.preventDefault(); // just swiped to change the image → do not open the detail page
     }
   };
 
@@ -71,7 +71,7 @@ export default function CardImageCarousel({ images = [], fallback, alt, to, clas
 
   return (
     <div className="shrink-0">
-      {/* Ảnh lớn */}
+      {/* Large image */}
       <div
         className={`group/img relative touch-pan-y ${className}`}
         onPointerDown={onPointerDown}
@@ -116,7 +116,7 @@ export default function CardImageCarousel({ images = [], fallback, alt, to, clas
         {children}
       </div>
 
-      {/* Hàng ảnh nhỏ (giữ chiều cao kể cả khi chỉ có 1 ảnh) */}
+      {/* Thumbnail row (keeps its height even with a single image) */}
       <div className="flex h-14 items-center gap-1.5 px-5 pt-3" role={multiple ? "group" : undefined} aria-label={multiple ? t("Product images") : undefined}>
         {multiple && thumbs.map((url, i) => (
           <button

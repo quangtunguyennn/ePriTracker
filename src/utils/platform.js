@@ -1,4 +1,4 @@
-// Nhận diện sàn TMĐT từ link sản phẩm (khớp với các strategy ở backend: TikiScraper, CellphoneSScraper, HacomScraper, GearvnScraper)
+// Detects the e-commerce platform from a product link (matches the backend strategies: TikiScraper, CellphoneSScraper, HacomScraper, GearvnScraper)
 const PLATFORMS = [
   { name: "Tiki", hosts: ["tiki.vn"] },
   { name: "CellphoneS", hosts: ["cellphones.com.vn"] },
@@ -6,7 +6,7 @@ const PLATFORMS = [
   { name: "GearVN", hosts: ["gearvn.com"] },
 ];
 
-/** @returns {string|null} Tên sàn, ví dụ "Tiki"; null nếu không nhận ra. */
+/** @returns {string|null} Platform name, e.g. "Tiki"; null if not recognised. */
 export const getPlatformFromUrl = (url) => {
   if (!url) return null;
   try {
