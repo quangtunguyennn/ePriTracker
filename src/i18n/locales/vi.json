@@ -810,5 +810,14 @@
   "HttpClient share": "Tỷ lệ xử lý bằng HttpClient",
   "{{http}} HttpClient, {{playwright}} Playwright, {{failed}} failed of {{total}} requests": "{{http}} HttpClient, {{playwright}} Playwright, {{failed}} thất bại trên {{total}} request",
   "{{count}} requests in total": "Tổng cộng {{count}} request",
-  "No product pages fetched since server start": "Chưa tải trang sản phẩm nào từ khi server khởi động"
+  "No product pages fetched since server start": "Chưa tải trang sản phẩm nào từ khi server khởi động",
+  "Product images": "Ảnh sản phẩm",
+  "Key features": "Tính năng nổi bật",
+  "{{name}} – image {{n}} of {{total}}": "{{name}} – ảnh {{n}}/{{total}}",
+  "Previous image": "Ảnh trước",
+  "Next image": "Ảnh tiếp theo",
+  "Show image {{n}}": "Xem ảnh {{n}}",
+  "Scroll thumbnails left": "Cuộn danh sách ảnh sang trái",
+  "Scroll thumbnails right": "Cuộn danh sách ảnh sang phải",
+  "Show more images ({{count}} more)": "Xem thêm ảnh (còn {{count}} ảnh)"
 }

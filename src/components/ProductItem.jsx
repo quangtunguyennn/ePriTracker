@@ -2,15 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PlatformBadge from "./PlatformBadge";
+import CardImageCarousel from "./CardImageCarousel";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowTrendDown,
   faArrowTrendUp,
   faArrowUpRightFromSquare,
-  faBullseye,
   faCircleCheck,
   faClock,
-  faImage,
   faTrashCan,
 } from "@fortawesome/free-solid-svg-icons";
 
@@ -73,6 +72,7 @@ export default function ProductItem({
   productId,
   productName,
   image,
+  images = [],
   initialPrice,
   latestPrice,
   targetPrice,
@@ -87,8 +87,6 @@ export default function ProductItem({
   onDelete,
 }) {
   const { t, i18n } = useTranslation();
-
-  const [imgError, setImgError] = useState(false);
 
   // Mount flag → progress bar animates from 0 once on first paint
   const [mounted, setMounted] = useState(false);
@@ -171,28 +169,16 @@ export default function ProductItem({
       }`}
     >
       {/* ============================ Image ============================ */}
-      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-gray-100">
-        <Link
-          to={detailPath}
-          aria-label={productName}
-          className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500"
-        >
-          {image && !imgError ? (
-            <img
-              src={image}
-              alt={productName}
-              loading="lazy"
-              onError={() => setImgError(true)}
-              className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
-                dimmed ? "opacity-70 grayscale" : ""
-              }`}
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-gray-300">
-              <FontAwesomeIcon icon={faImage} className="text-5xl" />
-            </div>
-          )}
-        </Link>
+      <CardImageCarousel
+        images={images}
+        fallback={image}
+        alt={productName}
+        to={detailPath}
+        imgClassName={`transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+          dimmed ? "opacity-70 grayscale" : ""
+        }`}
+        className="aspect-[4/3] overflow-hidden bg-gray-100"
+      >
 
         {/* Soft scrim so badges stay legible on any photo */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/20 to-transparent" />
@@ -246,7 +232,7 @@ export default function ProductItem({
             <FontAwesomeIcon icon={faTrashCan} className="text-[13px]" />
           </button>
         </div>
-      </div>
+      </CardImageCarousel>
 
       {/* ============================ Content ============================ */}
       <div className="flex flex-1 flex-col gap-4 p-5">

@@ -381,6 +381,7 @@ export default function Product() {
                     productId={item.productId}
                     productName={item.productName}
                     image={item.imageURL}
+                    images={item.imageUrls ?? []}
                     desc={item.desc}
                     initialPrice={
                       item.initialPrice
