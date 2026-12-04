@@ -1,4 +1,4 @@
-// Nơi duy nhất đọc/ghi thông tin đăng nhập trong localStorage
+// The only place that reads/writes sign-in data in localStorage
 const TOKEN_KEY = "token";
 const ROLES_KEY = "userRoles";
 
@@ -16,7 +16,7 @@ export const clearAuth = () => {
   localStorage.removeItem(ROLES_KEY);
 };
 
-// Ngôn ngữ giao diện người dùng đã chọn (giữ lại cả khi đăng xuất). Trình duyệt chặn localStorage → coi như chưa chọn.
+// UI language chosen by the user (kept after sign-out). If the browser blocks localStorage → treated as not chosen.
 const LANGUAGE_KEY = "language";
 
 export const getLanguagePreference = () => {
@@ -31,6 +31,6 @@ export const saveLanguagePreference = (language) => {
   try {
     localStorage.setItem(LANGUAGE_KEY, language);
   } catch {
-    // không lưu được thì lần sau dùng lại ngôn ngữ của trình duyệt
+    // if it cannot be saved, the browser language is used next time
   }
 };

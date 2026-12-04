@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 const REFRESH_MS = 30000;
 
-// Nhãn là câu tiếng Anh (khoá dịch) – dịch lúc hiển thị bằng t(...)
+// Labels are English sentences (translation keys) – translated at render time with t(...)
 const OPERATION_LABELS = {
   Product: 'Product page',
   Search: 'Search (suggestions)',
@@ -23,7 +23,7 @@ const JOB_LABELS = {
   'sync-auto-events-job': 'Auto events sync (CellphoneS, HACOM, GearVN)',
 };
 
-// Tab "Scraper Monitoring": tự làm mới mỗi 30 giây khi đang mở tab
+// "Scraper Monitoring" tab: refreshes every 30 seconds while the tab is open
 export default function MonitoringPanel() {
   const { t } = useTranslation();
   const [data, setData] = useState(null);
@@ -32,7 +32,7 @@ export default function MonitoringPanel() {
   const loadingRef = useRef(false);
 
   const load = useCallback(async () => {
-    if (loadingRef.current) return; // lượt trước chưa xong thì bỏ qua lượt tự làm mới
+    if (loadingRef.current) return; // previous refresh still running → skip this automatic refresh
     loadingRef.current = true;
     setLoading(true);
     try {
@@ -182,7 +182,7 @@ function PlatformCard({ platform: p }) {
   const requests = p.operations.reduce((sum, o) => sum + o.requests, 0);
   const failures = p.operations.reduce((sum, o) => sum + o.failures, 0);
   const lastSuccess = p.operations.map(o => o.lastSuccessAt).filter(Boolean).sort().at(-1);
-  // Sàn chặn request (403/429 liên tục) → job giá đang tạm dừng cào sàn này: ưu tiên hiện trạng thái đó
+  // Platform blocking requests (repeated 403/429) → the price job pauses it: show that status first
   const paused = !!p.pausedUntil;
   const status = paused ? { tone: 'bad', text: 'Paused – blocked' }
     : requests === 0 ? { tone: 'default', text: 'No data yet' }
@@ -248,7 +248,7 @@ function PlatformCard({ platform: p }) {
   );
 }
 
-// Hybrid Scraping: request xong bằng HttpClient (nhanh) / phải chuyển sang Playwright / thất bại – cùng số với /api/admin/metrics/scraper
+// Hybrid scraping: requests completed by HttpClient (fast) / switched to Playwright / failed – same figures as /api/admin/metrics/scraper
 function FetchStrategyPanel({ summary: s }) {
   const { t } = useTranslation();
   const parts = [

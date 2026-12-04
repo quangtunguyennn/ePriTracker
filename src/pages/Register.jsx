@@ -28,7 +28,7 @@ export default function Register() {
 
   const navigate = useNavigate();
   const { t } = useTranslation();
-  // Giữ trang đang xem dở (vd khách bấm "Track Deal") qua bước đăng ký → đăng nhập
+  // Keep the page the visitor was on (e.g. after clicking "Track Deal") through sign-up → sign-in
   const [searchParams] = useSearchParams();
   const loginPath = withRedirect("/login", searchParams.get("redirect"));
   const redirect = safeRedirect(searchParams.get("redirect"));
@@ -44,7 +44,7 @@ export default function Register() {
     setIsLoading(true);
 
     try {
-      // Gọi API đăng ký
+      // Call the sign-up API
       await register({ firstName, lastName, email, password });
 
       navigate(withRedirect("/verify-email", redirect), { state: { email, codeSent: true, registration: true } });

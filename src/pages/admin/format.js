@@ -1,6 +1,6 @@
 import i18n, { getLocale } from "../../i18n";
 
-// Định dạng số liệu cho các tab trang Admin
+// Number formatting for the Admin tabs
 
 export const formatNumber = (value) => (value ?? 0).toLocaleString("vi-VN");
 
@@ -11,7 +11,7 @@ export const formatPercent = (part, total) => (total > 0 ? `${Math.round((part /
 export const formatDateTime = (value) =>
   value ? new Date(value).toLocaleString(getLocale(), { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "—";
 
-/** "3m ago" / "3 phút trước" – dùng cho lần chạy / lần thành công gần nhất. */
+/** "3m ago" / "3 phút trước" – for the latest run / latest success. */
 export function formatAgo(value) {
   if (!value) return "—";
   const seconds = Math.round((Date.now() - new Date(value).getTime()) / 1000);

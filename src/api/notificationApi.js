@@ -2,9 +2,9 @@ import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/si
 import api, { API_BASE_URL } from "./client";
 import { getToken } from "./authStorage";
 
-// ===== Chuông thông báo (chỉ thông báo của người đang đăng nhập) =====
+// ===== Notification bell (only the signed-in user's notifications) =====
 
-/** { items, unreadCount, hasMore } – before: createdAt của dòng cuối để tải trang tiếp theo. */
+/** { items, unreadCount, hasMore } – before: createdAt of the last row to load the next page. */
 export const getNotifications = ({ take = 20, before } = {}) =>
   api
     .get("/api/notifications", { params: { take, before } })
@@ -20,8 +20,8 @@ export const markAllNotificationsRead = () =>
   api.put("/api/notifications/read-all");
 
 /**
- * Kết nối SignalR: server chỉ gửi tín hiệu "notificationsChanged" (không kèm nội dung) → bên dùng tự gọi API tải lại.
- * Long Polling gửi JWT qua header thay vì đưa vào URL như WebSocket/SSE trên trình duyệt.
+ * SignalR connection: the server only sends the "notificationsChanged" signal (no content) → the caller reloads through the API.
+ * Long Polling sends the JWT in a header instead of the URL as WebSocket/SSE do in browsers.
  */
 export const createNotificationConnection = () =>
   new HubConnectionBuilder()

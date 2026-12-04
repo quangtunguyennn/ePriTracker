@@ -19,7 +19,7 @@ import Pagination from "../components/Pagination";
 import usePagedResults from "../hooks/usePagedResults";
 import { productActionError } from "../api/userFacingErrors";
 
-// Import thư viện thông báo góc phải và modal xác nhận
+// Toast notifications and confirmation modal
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { useTranslation } from "react-i18next";
@@ -35,7 +35,7 @@ export default function Product() {
   const products = data?.items ?? [];
   const hasTrackedProducts = data?.hasTrackedProducts;
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Hiệu ứng: thẻ vừa thêm (loé viền cam một lần) và thẻ đang xoá (mờ đi rồi mới gỡ) – .anim-new / .anim-exit trong index.css
+  // Animations: a newly added card (one accent border flash) and a card being removed (fades out before removal) – .anim-new / .anim-exit in index.css
   const [newIds, setNewIds] = useState(() => new Set());
   const [removingIds, setRemovingIds] = useState(() => new Set());
   const pendingHighlight = useRef(null);
@@ -66,7 +66,7 @@ export default function Product() {
       return;
     }
 
-    // Popup nhập Target Price (dùng chung với nút Track ở phần gợi ý)
+    // Target price popup (shared with the Track button in the suggestions section)
     const choice = await askTargetPrice();
     if (!choice) return;
 
@@ -128,7 +128,7 @@ export default function Product() {
 
     try {
       await deleteProduct(id);
-      // Mờ thẻ đi (150ms) rồi mới gỡ khỏi danh sách
+      // Fade the card out (150ms) before removing it from the list
       setRemovingIds((prev) => new Set(prev).add(id));
       setTimeout(() => {
         setRemovingIds((prev) => {

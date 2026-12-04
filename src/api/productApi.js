@@ -22,19 +22,19 @@ export const refreshSuggestions = (productId) =>
     .get("/api/product/refresh-suggestions", { params: { productId } })
     .then((res) => res.data);
 
-/** targetPrice: giá mục tiêu (VND) để nhận cảnh báo, null = không đặt. */
+/** targetPrice: target price (VND) for alerts, null = not set. */
 export const addProduct = (productLink, targetPrice = null) =>
   api
     .post("/api/product/add", { productLink, targetPrice })
     .then((res) => res.data);
 
-/** Lịch sử giá cho biểu đồ (lưu ý route số nhiều: /api/products/...). */
+/** Price history for the chart (note the plural route: /api/products/...). */
 export const getPriceHistory = (productId, days) =>
   api
     .get(`/api/products/${productId}/price-history`, { params: { days } })
     .then((res) => res.data);
 
-/** Video review trên YouTube (BE gọi YouTube Data API). */
+/** YouTube review videos (the BE calls the YouTube Data API). */
 export const getReviewVideos = (productId) =>
   api.get(`/api/product/${productId}/reviews`).then((res) => res.data);
 

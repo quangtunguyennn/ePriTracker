@@ -1,4 +1,4 @@
-/* 1. Luôn đưa các câu lệnh @import URL lên đầu cùng */
+/* 1. @import URL statements must always come first */
 @import url("https://fonts.googleapis.com/css2?family=Syne:wght@400..800&family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap");
 @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap');
@@ -9,9 +9,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import "tailwindcss";
-@plugin "@tailwindcss/typography"; /* Thêm dòng này vào */
+@plugin "@tailwindcss/typography";
 
-/* 2. Cấu hình Theme cho Tailwind CSS v4 */
+/* 2. Theme configuration for Tailwind CSS v4 */
 @theme {
   --font-urbanist: "Urbanist", sans-serif;
   --font-syne: "Syne", sans-serif;
@@ -107,10 +107,10 @@
 }
 
 
-/* 3. Chuyển động "tĩnh lặng" dùng chung cho trang người dùng
-   – chỉ opacity + transform, ngắn (150–250ms), một đường cong chậm dần, không nảy
-   – fill-mode "backwards": hết hiệu ứng là trả lại style gốc (không để transform thừa ảnh hưởng position: fixed/sticky bên trong)
-   – máy bật "giảm chuyển động" thì tắt hết (cuối file) */
+/* 3. Shared "calm" motion for user pages
+   – opacity + transform only, short (150–250ms), one ease-out curve, no bounce
+   – fill-mode "backwards": once the animation ends the original style is restored (no leftover transform affecting position: fixed/sticky inside)
+   – everything is disabled when the OS "reduce motion" setting is on (end of file) */
 :root {
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 150ms;
@@ -139,25 +139,25 @@
   50% { opacity: 0.55; }
 }
 
-/* Nội dung trang mới (đặt trên phần thay đổi khi chuyển trang) */
+/* New page content (placed on the part that changes when navigating) */
 .anim-page { animation: epri-enter var(--dur-slow) var(--ease-out-soft) backwards; }
 
-/* Thẻ trong lưới hiện lần lượt: đặt style={{ "--i": index }} (giới hạn ~12 thẻ đầu ở nơi dùng) */
+/* Grid cards appear one after another: set style={{ "--i": index }} (limit to the first ~12 cards where it is used) */
 .anim-item { animation: epri-enter var(--dur-slow) var(--ease-out-soft) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
 
 /* Dropdown / popover */
 .anim-pop { transform-origin: top right; animation: epri-pop var(--dur-fast) var(--ease-out-soft) backwards; }
 
-/* Thẻ vừa thêm: hiện dần + loé viền cam một lần */
+/* Newly added card: fades in + one accent border flash */
 .anim-new { animation: epri-enter var(--dur-slow) var(--ease-out-soft) backwards, epri-ring 900ms ease-out var(--dur-slow); border-radius: 1rem; }
 
-/* Thẻ đang bị xoá: mờ đi và co nhẹ, rồi mới gỡ khỏi danh sách */
+/* Card being removed: fades out and shrinks slightly before it is removed from the list */
 .anim-exit { transition: opacity var(--dur-fast) ease-in, transform var(--dur-fast) ease-in; opacity: 0; transform: scale(0.98); pointer-events: none; }
 
-/* Khung xương khi đang tải */
+/* Loading skeleton */
 .skeleton { background: #E6F4FF; border-radius: 0.5rem; animation: epri-shimmer 1.4s ease-in-out infinite; }
 
-/* Vùng đang tải lại (vd làm mới gợi ý): mờ bớt, giữ bố cục */
+/* Area being reloaded (e.g. refreshing suggestions): dimmed, layout kept */
 .is-refreshing { opacity: 0.5; transition: opacity var(--dur-base) ease; }
 
 @media (prefers-reduced-motion: reduce) {

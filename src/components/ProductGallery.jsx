@@ -5,9 +5,9 @@ import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 const PLACEHOLDER = "https://via.placeholder.com/400";
 
 /**
- * Gallery trang chi tiết: khung lớn hiện "Tính năng nổi bật" hoặc ảnh đang chọn, dải ảnh nhỏ bên dưới để đổi.
- * - highlights rỗng → không có ô ngôi sao, mở ảnh đầu tiên.
- * - images rỗng (sản phẩm cũ chưa được cào lại) → dùng ảnh đại diện mainImage.
+ * Detail page gallery: the large frame shows "Key features" or the selected image, with a thumbnail strip below to switch.
+ * - empty highlights → no star tile, opens the first image.
+ * - empty images (older product not re-scraped yet) → uses the mainImage thumbnail.
  */
 export default function ProductGallery({ name, mainImage, images = [], highlights = [] }) {
   const { t } = useTranslation();
@@ -17,7 +17,7 @@ export default function ProductGallery({ name, mainImage, images = [], highlight
   }, [images, mainImage]);
   const hasHighlights = highlights.length > 0;
 
-  // Danh sách slide: [highlights?, ảnh 1, ảnh 2, ...]
+  // Slide list: [highlights?, image 1, image 2, ...]
   const slides = useMemo(
     () => [...(hasHighlights ? [{ type: "highlights" }] : []), ...photos.map((url) => ({ type: "image", url }))],
     [hasHighlights, photos],
@@ -27,7 +27,7 @@ export default function ProductGallery({ name, mainImage, images = [], highlight
   const [canScroll, setCanScroll] = useState({ left: false, right: false });
   const stripRef = useRef(null);
 
-  // Nút cuộn dải ảnh chỉ hiện khi còn ảnh bị che ở phía đó
+  // Strip scroll buttons only show when images are hidden on that side
   useEffect(() => {
     const strip = stripRef.current;
     if (!strip) return undefined;
@@ -48,10 +48,10 @@ export default function ProductGallery({ name, mainImage, images = [], highlight
   const scrollStrip = (direction) =>
     stripRef.current?.scrollBy({ left: direction * stripRef.current.clientWidth * 0.8, behavior: "smooth" });
 
-  // Đổi sản phẩm (dữ liệu mới) → về slide đầu
+  // Product changed (new data) → back to the first slide
   useEffect(() => setIndex(0), [slides]);
 
-  // Giữ ô đang chọn trong vùng nhìn thấy của dải ảnh
+  // Keep the selected tile visible in the strip
   useEffect(() => {
     stripRef.current?.querySelector(`[data-slide="${index}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }, [index]);
@@ -70,7 +70,7 @@ export default function ProductGallery({ name, mainImage, images = [], highlight
 
   return (
     <div className="w-full min-w-0 space-y-3">
-      {/* Khung lớn */}
+      {/* Large frame */}
       <div
         className="group relative w-full aspect-square overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40"
         tabIndex={slides.length > 1 ? 0 : -1}
@@ -130,7 +130,7 @@ export default function ProductGallery({ name, mainImage, images = [], highlight
         )}
       </div>
 
-      {/* Dải ảnh nhỏ */}
+      {/* Thumbnail strip */}
       {slides.length > 1 && (
         <div className="relative">
           <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

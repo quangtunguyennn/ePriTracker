@@ -1,7 +1,7 @@
 import i18n, { getLocale } from "../i18n";
 
-// Giờ kết thúc sự kiện – chỉ có khi sàn công bố giờ thật (vd khung flash sale CellphoneS).
-// endsAtIsExact = false: hạn tạm do hệ thống tự gia hạn → không hiển thị.
+// Event end time – only when the platform publishes a real time (e.g. CellphoneS flash sale slots).
+// endsAtIsExact = false: a temporary deadline extended by the system → not shown.
 export const getEventEndLabel = (event) => {
   if (!event?.endsAt || !event.endsAtIsExact) return null;
 

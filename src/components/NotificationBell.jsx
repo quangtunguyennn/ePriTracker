@@ -5,24 +5,24 @@ import useNotifications from "../hooks/useNotifications";
 import { useTranslation } from "react-i18next";
 import { formatNotification, formatRelativeTime, notificationUi } from "../i18n/notifications";
 
-// Biểu tượng theo loại thông báo (khoá trùng NotificationTypes ở backend)
+// Icon per notification type (keys match NotificationTypes in the backend)
 const TYPE_STYLES = {
   TargetReached: { Icon: TrendingDown, box: "bg-emerald-50 text-emerald-700" },
   Delisted: { Icon: PackageX, box: "bg-slate-100 text-slate-600" },
 };
 const DEFAULT_STYLE = { Icon: Bell, box: "bg-orange-50 text-orange-600" };
 
-/** Chuông thông báo trên Navbar: số chưa đọc (realtime qua SignalR) + danh sách thả xuống. */
+/** Notification bell in the Navbar: unread count (realtime via SignalR) + dropdown list. */
 export default function NotificationBell({ enabled = true }) {
   const [open, setOpen] = useState(false);
   const [untrackedId, setUntrackedId] = useState(null);
   const rootRef = useRef(null);
   const navigate = useNavigate();
-  useTranslation(); // vẽ lại khi đổi ngôn ngữ (chữ và câu thông báo lấy theo ngôn ngữ đang dùng)
+  useTranslation(); // re-render when the language changes (labels and notification sentences follow the current language)
   const ui = notificationUi();
   const { unreadCount, items, hasMore, loading, loadedOnce, loadMore, markRead, markAllRead } = useNotifications({ enabled, isOpen: open });
 
-  // Đóng khi bấm ra ngoài hoặc nhấn Esc
+  // Close on outside click or Esc
   useEffect(() => {
     if (!open) return undefined;
     const onPointer = (e) => {
@@ -47,7 +47,7 @@ export default function NotificationBell({ enabled = true }) {
       setOpen(false);
       navigate(`/product/${n.productId}`);
     } else {
-      setUntrackedId(n.notificationId); // sản phẩm đã bỏ theo dõi → báo nhẹ thay vì mở trang lỗi
+      setUntrackedId(n.notificationId); // product no longer tracked → show a light notice instead of opening an error page
     }
   };
 

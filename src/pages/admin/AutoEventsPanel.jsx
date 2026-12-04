@@ -8,7 +8,7 @@ import { formatAgo, formatDateTime, formatDuration } from './format';
 import { useTranslation, Trans } from 'react-i18next';
 import { confirmAdminAction, showAdminNotice } from './dialog';
 
-// Sự kiện của các sàn tự đăng (CellphoneS, HACOM, GearVN): xem, đồng bộ ngay, ẩn / hiện
+// Events of auto-publishing platforms (CellphoneS, HACOM, GearVN): view, sync now, hide / show
 export default function AutoEventsPanel() {
   const { t } = useTranslation();
   const [platforms, setPlatforms] = useState(null);
@@ -164,7 +164,7 @@ function SyncStatus({ status }) {
     : <Pill tone="bad" title={status.error}>{t("Sync failed {{when}}", { when: text })}</Pill>;
 }
 
-// Banner nếu có; không có banner thì ghép ảnh sản phẩm (giống trang Events của người dùng)
+// Banner if there is one; otherwise combine product images (like the users' Events page)
 function EventImage({ evt }) {
   const previews = evt.previewImageUrls ?? [];
   if (previews.length >= 2) {

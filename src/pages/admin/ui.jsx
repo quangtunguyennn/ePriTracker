@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-// Thành phần giao diện dùng chung cho các tab trang Admin – kiểu SaaS sáng: thẻ trắng, viền mảnh, chữ xám đậm/nhạt
+// Shared UI pieces for the Admin tabs – light SaaS style: white cards, thin borders, dark/light grey text
 
 export const PANEL = "bg-white rounded-xl border border-slate-200 shadow-sm shadow-slate-200/40";
 
@@ -21,7 +21,7 @@ export function Panel({ title, subtitle, actions, children, className = "" }) {
   );
 }
 
-// Màu trạng thái chỉ cho số liệu mang nghĩa tốt/xấu; luôn kèm chữ ở dòng gợi ý để không dựa vào màu
+// Status colours only for figures that mean good/bad; always paired with text in the hint line so colour is never the only cue
 export function StatCard({ label, value, hint, tone = "default" }) {
   const tones = {
     default: "text-slate-900",
@@ -38,7 +38,7 @@ export function StatCard({ label, value, hint, tone = "default" }) {
   );
 }
 
-// Nhãn trạng thái: chấm màu + chữ (không để màu đứng một mình)
+// Status label: coloured dot + text (colour never stands alone)
 export function Pill({ children, tone = "default", title }) {
   const tones = {
     default: { box: "bg-slate-100 text-slate-700", dot: "bg-slate-400" },
@@ -75,5 +75,5 @@ export function ErrorBox({ message, onRetry }) {
   );
 }
 
-// Nút phụ dùng chung (viền xám, nền trắng)
+// Shared secondary button (grey border, white background)
 export const SECONDARY_BUTTON = "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60";

@@ -1,6 +1,6 @@
 import api from "./client";
 
-// ---------- Người dùng ----------
+// ---------- Users ----------
 export const getPublishedEvents = () =>
   api.get("/api/Event/getPublishedEvents").then((res) => res.data);
 

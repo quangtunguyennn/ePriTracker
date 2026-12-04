@@ -11,8 +11,8 @@ import {
 const PAGE_SIZE = 20;
 
 /**
- * Trạng thái chuông thông báo: số chưa đọc luôn cập nhật (SignalR đẩy tín hiệu → gọi API đếm lại),
- * danh sách chỉ tải khi mở chuông. Mất kết nối → SignalR tự nối lại; nối lại / quay lại tab → đồng bộ lại.
+ * Notification bell state: the unread count is always current (SignalR pushes a signal → the API is called to recount),
+ * the list only loads when the bell opens. Connection lost → SignalR reconnects; on reconnect / returning to the tab → resync.
  */
 export default function useNotifications({ enabled, isOpen }) {
   const [unreadCount, setUnreadCount] = useState(0);
@@ -27,7 +27,7 @@ export default function useNotifications({ enabled, isOpen }) {
     try {
       setUnreadCount(await getUnreadCount());
     } catch {
-      // mạng lỗi: giữ số cũ, lần tín hiệu / quay lại tab sau sẽ thử lại
+      // network error: keep the old count, the next signal / tab return retries
     }
   }, []);
 
@@ -40,7 +40,7 @@ export default function useNotifications({ enabled, isOpen }) {
       setUnreadCount(page.unreadCount);
       setLoadedOnce(true);
     } catch {
-      // giữ danh sách cũ
+      // keep the old list
     } finally {
       setLoading(false);
     }
@@ -58,7 +58,7 @@ export default function useNotifications({ enabled, isOpen }) {
     }
   }, [items]);
 
-  // Kết nối realtime khi đã đăng nhập
+  // Realtime connection while signed in
   useEffect(() => {
     if (!enabled) return undefined;
     refreshCount();
@@ -71,7 +71,7 @@ export default function useNotifications({ enabled, isOpen }) {
     connection.on(NOTIFICATIONS_CHANGED, onChanged);
     connection.onreconnected(onChanged);
     connection.start().catch(() => {
-      // không nối được (server tắt…): chuông vẫn dùng được, số chưa đọc cập nhật khi mở chuông / quay lại tab
+      // cannot connect (server down…): the bell still works, the unread count updates when the bell opens / the tab regains focus
     });
 
     const onVisible = () => {
@@ -86,7 +86,7 @@ export default function useNotifications({ enabled, isOpen }) {
     };
   }, [enabled, refreshCount, loadFirstPage]);
 
-  // Mở chuông → tải danh sách mới nhất
+  // Bell opened → load the latest list
   useEffect(() => {
     if (enabled && isOpen) loadFirstPage();
   }, [enabled, isOpen, loadFirstPage]);

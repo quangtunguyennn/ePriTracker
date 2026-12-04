@@ -3,7 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 export default function ProductLayout() {
-  // Mỗi lần đổi trang, phần nội dung hiện dần (Navbar/Footer đứng yên) – xem .anim-page trong index.css
+  // On every navigation the content fades in (Navbar/Footer stay put) – see .anim-page in index.css
   const { pathname } = useLocation();
   return (
     <div className="user-ui flex flex-col min-h-screen bg-gray-50">
