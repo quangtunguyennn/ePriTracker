@@ -91,6 +91,8 @@ export default function MonitoringPanel() {
 
       {data.fetchStrategies && <FetchStrategyPanel summary={data.fetchStrategies} />}
 
+      <TrafficPanel platforms={data.platforms} since={data.metricsSince} generatedAt={data.generatedAt} />
+
       <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
         {data.platforms.map(p => <PlatformCard key={p.platform} platform={p} />)}
       </div>
@@ -293,6 +295,70 @@ function FetchStrategyPanel({ summary: s }) {
       ) : (
         <p className="mt-4 text-xs text-slate-500">{t('No product pages fetched since server start')}</p>
       )}
+    </Panel>
+  );
+}
+
+// Requests the server really sent to each platform over HttpClient (Playwright pages excluded): load we put on the platforms,
+// how often they refuse us, and requests held back because the platform asked us to wait (Retry-After)
+function TrafficPanel({ platforms, since, generatedAt }) {
+  const { t } = useTranslation();
+  const hours = (new Date(generatedAt) - new Date(since)) / 3_600_000;
+  // Rates over a few minutes are dominated by the start-up sync and would be extrapolated into nonsense → wait for one hour of data
+  const ratesReady = hours >= 1;
+  const rows = platforms.filter(p => p.traffic);
+  const fmtRate = (value) => (value >= 10 ? formatNumber(Math.round(value)) : value.toFixed(1));
+  const notReady = <span className="text-slate-400" title={t('Available after the server has run for one hour')}>—</span>;
+
+  return (
+    <Panel
+      title={t('Requests sent to platforms')}
+      subtitle={t('HttpClient requests that really left the server since it started (Playwright pages are not included).')}
+    >
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="text-slate-500 border-b border-slate-200">
+              <th className="py-2 pr-3 font-medium">{t('Platform')}</th>
+              <th className="py-2 pr-3 font-medium text-right">{t('Sent')}</th>
+              <th className="py-2 pr-3 font-medium text-right">{t('Per hour')}</th>
+              <th className="py-2 pr-3 font-medium text-right" title={t('Requests per tracked product per day')}>{t('Per product / day')}</th>
+              <th className="py-2 pr-3 font-medium text-right">{t('Blocked (403/429)')}</th>
+              <th className="py-2 pr-3 font-medium text-right">{t('Failed')}</th>
+              <th className="py-2 pr-3 font-medium text-right" title={t('Not sent because the platform asked us to wait (Retry-After)')}>{t('Held back')}</th>
+              <th className="py-2 font-medium">{t('Status')}</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {rows.map(p => {
+              const s = p.traffic;
+              const perHour = ratesReady ? s.requestsSent / hours : null;
+              const perProductDay = perHour != null && p.trackedProducts > 0 ? (perHour * 24) / p.trackedProducts : null;
+              const blockedShare = s.requestsSent > 0 ? s.blocked / s.requestsSent : 0;
+              return (
+                <tr key={p.platform} className="border-b border-slate-100 last:border-0 text-slate-700">
+                  <td className="py-2 pr-3"><PlatformBadge platform={p.platform} /></td>
+                  <td className="py-2 pr-3 text-right">{formatNumber(s.requestsSent)}</td>
+                  <td className="py-2 pr-3 text-right">{perHour == null ? notReady : fmtRate(perHour)}</td>
+                  <td className="py-2 pr-3 text-right">{perProductDay == null ? (ratesReady ? '—' : notReady) : fmtRate(perProductDay)}</td>
+                  <td className={`py-2 pr-3 text-right ${blockedShare > 0.05 ? 'text-rose-700 font-medium' : s.blocked > 0 ? 'text-amber-800' : ''}`}>
+                    {formatNumber(s.blocked)}{s.requestsSent > 0 && <span className="text-slate-400"> ({formatPercent(s.blocked, s.requestsSent)})</span>}
+                  </td>
+                  <td className="py-2 pr-3 text-right">{formatNumber(s.failed)}</td>
+                  <td className="py-2 pr-3 text-right">{formatNumber(s.heldByRetryAfter)}</td>
+                  <td className="py-2">
+                    {s.retryAfterUntil
+                      ? <Pill tone="warn">{t('Waiting until {{time}}', { time: formatDateTime(s.retryAfterUntil) })}</Pill>
+                      : s.requestsSent === 0 ? <Pill>{t('No data yet')}</Pill>
+                      : blockedShare > 0.05 ? <Pill tone="bad">{t('Often blocked')}</Pill>
+                      : <Pill tone="good">{t('Normal')}</Pill>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   );
 }
