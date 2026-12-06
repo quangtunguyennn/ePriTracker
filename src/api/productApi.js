@@ -22,11 +22,15 @@ export const refreshSuggestions = (productId) =>
     .get("/api/product/refresh-suggestions", { params: { productId } })
     .then((res) => res.data);
 
-/** targetPrice: target price (VND) for alerts, null = not set. */
+/**
+ * targetPrice: target price (VND) for alerts, null = not set.
+ * queued: true when the backend must read the store first (new link) – it answers 202 at once, adds the product in the
+ * background and sends a notification (ProductAdded / ProductAddFailed); false = already added.
+ */
 export const addProduct = (productLink, targetPrice = null) =>
   api
     .post("/api/product/add", { productLink, targetPrice })
-    .then((res) => res.data);
+    .then((res) => ({ ...res.data, queued: res.status === 202 }));
 
 /** Price history for the chart (note the plural route: /api/products/...). */
 export const getPriceHistory = (productId, days) =>

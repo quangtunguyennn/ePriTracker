@@ -17,6 +17,7 @@ import ProductItem from "../components/ProductItem";
 import { ProductCardSkeleton, SkeletonGrid } from "../components/CardSkeletons";
 import Pagination from "../components/Pagination";
 import usePagedResults from "../hooks/usePagedResults";
+import { NOTIFICATIONS_CHANGED_EVENT } from "../hooks/useNotifications";
 import { productActionError } from "../api/userFacingErrors";
 
 // Toast notifications and confirmation modal
@@ -51,6 +52,20 @@ export default function Product() {
     return () => clearTimeout(timer);
   }, [data, filters, page]);
 
+  // A product queued in the background was added (or failed) → the server pushes a notification signal → reload the list
+  // and flash the new card. The listener reads the latest list through a ref so it does not re-subscribe on every render.
+  const latestList = useRef(null);
+  latestList.current = { products, filters, page };
+  useEffect(() => {
+    const onNotificationsChanged = () => {
+      const { products: current, filters: currentFilters, page: currentPage } = latestList.current;
+      pendingHighlight.current = { ids: new Set(current.map((p) => p.productId)), filters: currentFilters, page: currentPage };
+      refresh();
+    };
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, onNotificationsChanged);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, onNotificationsChanged);
+  }, [refresh]);
+
   // 3. Add new product with Target Price Popup
   const handleAddProduct = async (e) => {
     e?.preventDefault();
@@ -74,7 +89,17 @@ export default function Product() {
 
     try {
       setIsSubmitting(true);
-      await addProduct(linkProduct.trim(), choice.targetPrice);
+      const result = await addProduct(linkProduct.trim(), choice.targetPrice);
+
+      if (result.queued) {
+        // New link: the server reads the store in the background; the list reloads when its notification arrives
+        toast.success(t("Getting this product from the store – you'll get a notification when it's added."), {
+          id: loadingToast,
+          duration: 5000,
+        });
+        setLinkProduct("");
+        return;
+      }
 
       toast.success(t("Product added successfully!"), {
         id: loadingToast,

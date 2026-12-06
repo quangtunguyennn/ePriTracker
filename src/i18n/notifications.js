@@ -18,6 +18,16 @@ const MESSAGES = {
       title: "Product no longer available",
       body: `${productName} was removed from the platform${lastPrice != null ? ` (last price: ${formatPrice(lastPrice, lang)})` : ""}. Price tracking has stopped.`,
     }),
+    ProductAdded: ({ productName }) => ({
+      title: "Product added",
+      body: `${productName} was added to your tracking list.`,
+    }),
+    ProductAddFailed: ({ reason }) => ({
+      title: "Could not add product",
+      body: reason === "delisted"
+        ? "This product is no longer sold on the platform."
+        : "We could not read this product from the store. Please try again later.",
+    }),
   },
   vi: {
     TargetReached: ({ productName, price, targetPrice }, lang) => ({
@@ -27,6 +37,16 @@ const MESSAGES = {
     Delisted: ({ productName, lastPrice }, lang) => ({
       title: "Sản phẩm không còn trên sàn",
       body: `${productName} đã bị gỡ khỏi sàn${lastPrice != null ? ` (giá cuối cùng: ${formatPrice(lastPrice, lang)})` : ""}. Đã ngưng theo dõi giá.`,
+    }),
+    ProductAdded: ({ productName }) => ({
+      title: "Đã thêm sản phẩm",
+      body: `${productName} đã được thêm vào danh sách theo dõi.`,
+    }),
+    ProductAddFailed: ({ reason }) => ({
+      title: "Không thêm được sản phẩm",
+      body: reason === "delisted"
+        ? "Sản phẩm không còn được bán trên sàn."
+        : "Không đọc được sản phẩm từ sàn. Vui lòng thử lại sau.",
     }),
   },
 };

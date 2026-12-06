@@ -189,9 +189,9 @@ export default function Detail() {
     });
 
     try {
-      await addProduct(suggestion.productLink, choice.targetPrice);
+      const result = await addProduct(suggestion.productLink, choice.targetPrice);
 
-      toast.success(t("Added successfully!"), {
+      toast.success(t(result.queued ? "Getting this product from the store – you'll get a notification when it's added." : "Added successfully!"), {
         id: toastId,
         position: "top-right",
       });
