@@ -94,9 +94,9 @@ function EventDetailContent({ eventId }) {
     const toastId = toast.loading(t("Adding product to your tracking list..."));
 
     try {
-      await addProduct(productLink.trim(), choice.targetPrice);
+      const result = await addProduct(productLink.trim(), choice.targetPrice);
 
-      toast.success(t("Product tracked successfully!"), { id: toastId });
+      toast.success(t(result.queued ? "Getting this product from the store – you'll get a notification when it's added." : "Product tracked successfully!"), { id: toastId });
     } catch (error) {
       console.error("Error tracking product:", error);
       toast.error(t(productActionError(error, "track")), { id: toastId });

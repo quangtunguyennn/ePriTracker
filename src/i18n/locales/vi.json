@@ -476,6 +476,7 @@
   "Please enter a product link!": "Vui lòng nhập link sản phẩm!",
   "Adding product...": "Đang thêm sản phẩm...",
   "Product added successfully!": "Thêm sản phẩm thành công!",
+  "Getting this product from the store – you'll get a notification when it's added.": "Đang lấy sản phẩm từ sàn – bạn sẽ nhận thông báo khi thêm xong.",
   "Error adding product!": "Lỗi khi thêm sản phẩm!",
   "Failed: {{error}}": "Thất bại: {{error}}",
   "Delete product?": "Xoá sản phẩm?",

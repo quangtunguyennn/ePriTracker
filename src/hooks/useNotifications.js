@@ -10,6 +10,9 @@ import {
 
 const PAGE_SIZE = 20;
 
+/** Window event fired when the server says the notifications changed – pages listen to reload data (e.g. a queued product was added). */
+export const NOTIFICATIONS_CHANGED_EVENT = "epri:notifications-changed";
+
 /**
  * Notification bell state: the unread count is always current (SignalR pushes a signal → the API is called to recount),
  * the list only loads when the bell opens. Connection lost → SignalR reconnects; on reconnect / returning to the tab → resync.
@@ -66,6 +69,7 @@ export default function useNotifications({ enabled, isOpen }) {
     const connection = createNotificationConnection();
     const onChanged = () => {
       refreshCount();
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
       if (isOpenRef.current) loadFirstPage();
     };
     connection.on(NOTIFICATIONS_CHANGED, onChanged);

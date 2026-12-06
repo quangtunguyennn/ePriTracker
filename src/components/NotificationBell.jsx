@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, PackageX, TrendingDown } from "lucide-react";
+import { Bell, PackageCheck, PackageX, TrendingDown, TriangleAlert } from "lucide-react";
 import useNotifications from "../hooks/useNotifications";
 import { useTranslation } from "react-i18next";
 import { formatNotification, formatRelativeTime, notificationUi } from "../i18n/notifications";
@@ -9,6 +9,8 @@ import { formatNotification, formatRelativeTime, notificationUi } from "../i18n/
 const TYPE_STYLES = {
   TargetReached: { Icon: TrendingDown, box: "bg-emerald-50 text-emerald-700" },
   Delisted: { Icon: PackageX, box: "bg-slate-100 text-slate-600" },
+  ProductAdded: { Icon: PackageCheck, box: "bg-sky-50 text-sky-700" },
+  ProductAddFailed: { Icon: TriangleAlert, box: "bg-amber-50 text-amber-700" },
 };
 const DEFAULT_STYLE = { Icon: Bell, box: "bg-orange-50 text-orange-600" };
 
@@ -46,9 +48,9 @@ export default function NotificationBell({ enabled = true }) {
     if (n.productId && n.productTracked) {
       setOpen(false);
       navigate(`/product/${n.productId}`);
-    } else {
+    } else if (n.productId) {
       setUntrackedId(n.notificationId); // product no longer tracked → show a light notice instead of opening an error page
-    }
+    } // no product (e.g. "could not add product"): marking it read is enough
   };
 
   const badge = unreadCount > 9 ? "9+" : String(unreadCount);
