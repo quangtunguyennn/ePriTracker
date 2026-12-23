@@ -21,14 +21,25 @@ const MENU_ITEMS = [
   { id: 'users', label: 'User Management', subtitle: 'Find and manage user accounts', Icon: UsersRound },
 ];
 
+const MENU_KEY = 'admin.activeMenu';
+
 export default function Admin() {
   const { t } = useTranslation();
-  const [activeMenu, setActiveMenu] = useState('events');
+  // The open section survives a reload of this browser tab (F5, or the automatic switch to a new version)
+  const [activeMenu, setActiveMenu] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(MENU_KEY);
+      return MENU_ITEMS.some((m) => m.id === saved) ? saved : 'events';
+    } catch {
+      return 'events';
+    }
+  });
   const mainRef = useRef(null);
 
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    try { sessionStorage.setItem(MENU_KEY, activeMenu); } catch { /* storage unavailable */ }
   }, [activeMenu]);
 
   const current = MENU_ITEMS.find(m => m.id === activeMenu);
