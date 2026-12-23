@@ -1,17 +1,23 @@
-// Keeps an open tab on the newest deploy, without a manual refresh.
+// Keeps every tab on the newest deploy, without a manual refresh.
 //
-// index.html names the current bundle (/assets/index-<hash>.js, a new name on every build). The tab knows which bundle
-// it runs; about once a minute while it is visible, and whenever it comes back into view, it reads index.html again.
-// When the name differs, a new version is live and the tab switches to it at a moment nobody notices:
-//   - right away when the tab goes to the background or comes back into view,
-//   - otherwise on the next move to another page.
+// index.html names the current bundle (/assets/index-<hash>.js, a new name on every build), and nginx serves it with
+// Cache-Control: no-cache, so an ordinary visit gets the newest version. A page can still come out of the browser's
+// cache without the server being asked (back/forward, a restored session, a phone reopening a tab, a copy saved before
+// nginx sent no-cache: see renewEntryPages), and an open tab keeps the bundle it started with. So the tab reads
+// index.html again and compares the bundle named there with its own:
+//   - as soon as it starts, and on a move to another page or admin section: when they differ, it switches right away,
+//   - whenever it comes back into view: same,
+//   - about once a minute while it is in use: then UpdateNotice offers the reload, and the tab switches by itself
+//     on the next move or when it goes to the background.
 // It never reloads under someone who has typed something since the last page change (a half-written post, a form):
 // then UpdateNotice offers the reload instead.
 
 const CHECK_EVERY_MS = 60_000;
-const MIN_GAP_MS = 15_000; // coming back into view does not check more often than this
+const MIN_GAP_MS = 15_000; // checks are never closer together than this (coming back into view, moves)
 const GUARD_KEY = 'app-update:reloaded-for';
 const CHUNK_GUARD_KEY = 'app-update:chunk-reload';
+const RENEWED_KEY = 'app-update:entry-pages-renewed';
+const ENTRY_PAGES = ['/', '/login', '/admin']; // where people come in: typed address, bookmarks, the admin "Log out"
 
 let running = null; // bundle this tab runs
 let latest = null; // newest bundle seen on the server
@@ -74,11 +80,30 @@ function switchNow() {
 
 const switchIfIdle = (available) => { if (available && !typed) switchNow(); };
 
+// A move to another page, or to another section of the same page (the admin menu): a safe moment to switch.
+// Checks first when no new version is known yet: a tab opened before the deploy, then a sign-in.
+export function onViewChange() {
+  if (!running) return; // dev server, or not started
+  if (state.available) switchIfIdle(true);
+  else check().then(switchIfIdle);
+}
+
+// Until 23 Dec 2026 nginx sent index.html without Cache-Control. A browser could then keep a copy of a page for hours
+// and start the old version from it without asking the server, and a copy of each address is kept apart: F5 on
+// /admin did not renew /login. Once per browser, fetch the entry pages past those copies: the browser keeps the
+// current answers instead, and these carry no-cache.
+function renewEntryPages() {
+  try { if (localStorage.getItem(RENEWED_KEY)) return; } catch { return; }
+  Promise.all(ENTRY_PAGES.map((page) => fetch(page, { cache: 'reload' }).then((res) => res.text())))
+    .then(() => { try { localStorage.setItem(RENEWED_KEY, '1'); } catch { /* storage unavailable */ } })
+    .catch(() => { /* offline: the next start tries again */ });
+}
+
 function onPageChange() {
   if (window.location.pathname === lastPath) return; // same page; only the query or hash changed (filters, tabs)
   lastPath = window.location.pathname;
-  typed = false;
-  if (state.available) switchNow();
+  typed = false; // whatever was typed went with the page
+  onViewChange();
 }
 
 export function startAppUpdates() {
@@ -126,4 +151,8 @@ export function startAppUpdates() {
     event.preventDefault();
     window.location.reload();
   });
+
+  // This page may have come out of the browser's cache without the server being asked: compare right away
+  check().then(switchIfIdle);
+  renewEntryPages();
 }

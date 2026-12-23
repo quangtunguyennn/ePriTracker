@@ -1,14 +1,22 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import { dismissUpdate, getSnapshot, reloadNow, subscribe } from '../appUpdates';
+
+const SHOW_AFTER_MS = 1500; // an automatic switch reloads the page sooner than this: the notice would only flash
 
 // Shown only while a new version is live and the tab could not switch to it on its own yet
 // (something was typed on this page, or the tab stayed in view without moving to another page) – see appUpdates.js
 export default function UpdateNotice() {
   const { t } = useTranslation();
   const { available, dismissed } = useSyncExternalStore(subscribe, getSnapshot);
-  if (!available || dismissed) return null;
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!available) return undefined;
+    const timer = setTimeout(() => setWaited(true), SHOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [available]);
+  if (!available || !waited || dismissed) return null;
 
   return (
     <div role="status" aria-live="polite"

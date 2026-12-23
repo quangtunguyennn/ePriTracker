@@ -11,6 +11,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { Activity, CalendarDays, FileText, Gauge, LayoutDashboard, LogOut, UsersRound } from 'lucide-react';
 import { confirmAdminAction } from './admin/dialog';
+import { onViewChange } from '../appUpdates';
 
 const MENU_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', subtitle: 'How people are using ePriTracker', Icon: LayoutDashboard },
@@ -39,8 +40,15 @@ export default function Admin() {
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    try { sessionStorage.setItem(MENU_KEY, activeMenu); } catch { /* storage unavailable */ }
   }, [activeMenu]);
+
+  // Opening a section is also a safe moment to move to a new deploy (appUpdates.js): the section is stored first,
+  // so the reload opens it again
+  const openSection = (id) => {
+    try { sessionStorage.setItem(MENU_KEY, id); } catch { /* storage unavailable */ }
+    setActiveMenu(id);
+    onViewChange();
+  };
 
   const current = MENU_ITEMS.find(m => m.id === activeMenu);
 
@@ -76,7 +84,7 @@ export default function Admin() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveMenu(item.id)}
+                  onClick={() => openSection(item.id)}
                   aria-current={active ? 'page' : undefined}
                   className={`flex shrink-0 items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:w-full ${active
                     ? 'border-blue-200 bg-blue-50 text-blue-800'
