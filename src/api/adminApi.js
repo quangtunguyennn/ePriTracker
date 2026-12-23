@@ -10,6 +10,10 @@ export const getAdminStats = () =>
 export const getAdminMonitoring = () =>
   api.get("/api/admin/monitoring").then((res) => res.data);
 
+/** Four golden signals of the last 60 minutes (latency, traffic, errors, saturation) – measured in the backend, kept in memory. */
+export const getGoldenSignals = () =>
+  api.get("/api/admin/monitoring/golden-signals").then((res) => res.data);
+
 /** Events of auto-publishing platforms (CellphoneS, HACOM, GearVN) + latest sync result. */
 export const getAutoEvents = () =>
   api.get("/api/admin/events/auto").then((res) => res.data);

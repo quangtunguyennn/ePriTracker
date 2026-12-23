@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { clearAuth } from '../api/authStorage';
 import MonitoringPanel from './admin/MonitoringPanel';
+import GoldenSignalsPanel from './admin/GoldenSignalsPanel';
 import StatsPanel from './admin/StatsPanel';
 import EventsPanel from './admin/EventsPanel';
 import BlogPanel from './admin/BlogPanel';
@@ -8,12 +9,13 @@ import UsersPanel from './admin/UsersPanel';
 import Brand from '../components/Brand';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
-import { Activity, CalendarDays, FileText, LayoutDashboard, LogOut, UsersRound } from 'lucide-react';
+import { Activity, CalendarDays, FileText, Gauge, LayoutDashboard, LogOut, UsersRound } from 'lucide-react';
 import { confirmAdminAction } from './admin/dialog';
 
 const MENU_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', subtitle: 'How people are using ePriTracker', Icon: LayoutDashboard },
   { id: 'monitoring', label: 'Scraper Monitoring', subtitle: 'Health of the scrapers and background jobs', Icon: Activity },
+  { id: 'golden', label: 'Golden Signals', subtitle: 'Latency, traffic, errors and saturation of the last 60 minutes', Icon: Gauge },
   { id: 'events', label: 'Event Management', subtitle: 'Tiki events you publish and events the other platforms publish automatically', Icon: CalendarDays },
   { id: 'blog', label: 'Blog Management', subtitle: 'Manage articles, categories, and publishing', Icon: FileText },
   { id: 'users', label: 'User Management', subtitle: 'Find and manage user accounts', Icon: UsersRound },
@@ -95,6 +97,7 @@ export default function Admin() {
 
           {activeMenu === 'dashboard' && <StatsPanel />}
           {activeMenu === 'monitoring' && <MonitoringPanel />}
+          {activeMenu === 'golden' && <GoldenSignalsPanel />}
           {activeMenu === 'blog' && <BlogPanel />}
           {activeMenu === 'users' && <UsersPanel />}
 
